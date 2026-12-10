@@ -166,6 +166,13 @@ def extract_opportunities(
                     stake,
                     commission_percent,
                 )
+                free_bet_estimate = calculate_bet(
+                    back_odds,
+                    exchange_odds,
+                    stake,
+                    commission_percent,
+                    mode="free_bet",
+                )
                 opportunities.append(
                     {
                         "id": f"{event.get('id')}:{bookmaker_key}:{_normalize(label)}",
@@ -185,6 +192,9 @@ def extract_opportunities(
                         "guaranteed_profit": estimate["guaranteed_profit"],
                         "lay_stake": estimate["lay_stake"],
                         "lay_liability": estimate["lay_liability"],
+                        "free_bet_guaranteed_profit": free_bet_estimate["guaranteed_profit"],
+                        "free_bet_lay_stake": free_bet_estimate["lay_stake"],
+                        "free_bet_lay_liability": free_bet_estimate["lay_liability"],
                     }
                 )
 

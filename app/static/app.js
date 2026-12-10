@@ -11,7 +11,7 @@ const sortButtons = [...document.querySelectorAll(".sort-button")];
 const updatedAt = document.querySelector("#updated-at");
 const apiUsage = document.querySelector("#api-usage");
 const rankingNote = document.querySelector("#ranking-note");
-const modeInput = document.querySelector("#mode-input");
+const modeInputs = [...document.querySelectorAll('input[name="bet-type"]')];
 const stakeInput = document.querySelector("#stake-input");
 const stakeLabel = document.querySelector("#stake-label");
 const commissionInput = document.querySelector("#commission-input");
@@ -76,17 +76,32 @@ function setStatus(message, state) {
   feedStatus.dataset.state = state;
 }
 
+function selectedBetMode() {
+  return document.querySelector('input[name="bet-type"]:checked').value;
+}
+
+function estimateForMode(item) {
+  if (selectedBetMode() === "free_bet") {
+    return {
+      guaranteed_profit: item.free_bet_guaranteed_profit,
+      lay_stake: item.free_bet_lay_stake,
+      lay_liability: item.free_bet_lay_liability,
+    };
+  }
+  return item;
+}
+
 function visibleOpportunities() {
   const filtered = opportunities.filter((item) => (
     bookmakerFilter.value === "all" || item.bookmaker === bookmakerFilter.value
   ));
   const accessors = {
-    fixture: (item) => `${item.home_team} v ${item.away_team} ${item.outcome}`,
+    fixture: (item) => `${item.home_team} v ${item.away_team}`,
     bookmaker: (item) => item.bookmaker,
     back: (item) => Number(item.bookmaker_odds),
     lay: (item) => Number(item.lay_odds),
-    liability: (item) => Number(item.lay_liability),
-    net: (item) => Number(item.guaranteed_profit),
+    liability: (item) => Number(estimateForMode(item).lay_liability),
+    net: (item) => Number(estimateForMode(item).guaranteed_profit),
   };
   const getValue = accessors[sortState.key];
 
@@ -126,27 +141,30 @@ function renderRows() {
   marketCount.innerHTML = `${visible.length} <span>positions</span>`;
   const activeSort = sortButtons.find((button) => button.dataset.sort === sortState.key);
   const direction = sortState.direction === "asc" ? "low to high" : "high to low";
-  rankingNote.textContent = `Sorted by ${activeSort.dataset.sortLabel} (${direction}) · ${money(stakeInput.value)} at ${Number(commissionInput.value || 0)}%`;
+  const betModeLabel = selectedBetMode() === "qualifying" ? "Qualifying bet" : "Free bet";
+  rankingNote.textContent = `${betModeLabel} · Sorted by ${activeSort.dataset.sortLabel} (${direction}) · ${money(stakeInput.value)} at ${Number(commissionInput.value || 0)}%`;
   renderSortState();
 
   if (!visible.length) {
     const message = opportunities.length
       ? `No positions found for ${bookmakerFilter.selectedOptions[0].textContent}.`
       : emptyMessage.textContent;
-    rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
+    rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
     return;
   }
 
   rowsContainer.innerHTML = visible.map((item) => {
     const isSelected = selectedOpportunity?.id === item.id;
-    const isPositive = item.guaranteed_profit >= 0;
+    const estimate = estimateForMode(item);
+    const isPositive = estimate.guaranteed_profit >= 0;
     return `<tr class="opportunity-row" data-id="${escapeHtml(item.id)}" aria-selected="${isSelected}">
-      <td><span class="event-name">${escapeHtml(item.home_team)} v ${escapeHtml(item.away_team)}</span><span class="event-sub">${escapeHtml(displayTime(item.commence_time))}</span><span class="outcome-tag">${escapeHtml(item.outcome)}</span></td>
+      <td><span class="event-name"><span>${escapeHtml(item.home_team)}</span><span class="versus"> v </span><span>${escapeHtml(item.away_team)}</span></span><span class="event-sub">${escapeHtml(displayTime(item.commence_time))}</span></td>
       <td><span class="bookmaker-name">${escapeHtml(item.bookmaker)}</span>${displayUpdateTime(item.bookmaker_updated_at) ? `<span class="event-sub">Odds updated ${escapeHtml(displayUpdateTime(item.bookmaker_updated_at))}</span>` : ""}</td>
+      <td><span class="bet-side">${escapeHtml(item.outcome)}</span></td>
       <td><span class="odds-value">${Number(item.bookmaker_odds).toFixed(2)}</span></td>
       <td><span class="odds-value">${Number(item.lay_odds).toFixed(2)}</span></td>
-      <td>${money(item.lay_stake)} / ${money(item.lay_liability)}</td>
-      <td><span class="net-value ${isPositive ? "" : "negative"}">${isPositive ? "+" : ""}${money(item.guaranteed_profit)}</span></td>
+      <td>${money(estimate.lay_stake)} / ${money(estimate.lay_liability)}</td>
+      <td><span class="net-value ${isPositive ? "" : "negative"}">${isPositive ? "+" : ""}${money(estimate.guaranteed_profit)}</span></td>
     </tr>`;
   }).join("");
 
@@ -170,9 +188,10 @@ function handleBookmakerFilter() {
 }
 
 function updateModeFields() {
-  const isQualifying = modeInput.value === "qualifying";
+  const isQualifying = selectedBetMode() === "qualifying";
   stakeLabel.textContent = isQualifying ? "Qualifying stake" : "Free bet amount";
   offerFields.hidden = !isQualifying;
+  renderRows();
   updateCalculation();
 }
 
@@ -204,7 +223,7 @@ async function updateCalculation() {
     lay_odds: selectedOpportunity.lay_odds,
     stake: Number(stakeInput.value),
     commission_percent: Number(commissionInput.value || 0),
-    mode: modeInput.value,
+    mode: selectedBetMode(),
     reward_amount: Number(rewardInput.value || 0),
     reward_type: rewardTypeInput.value,
     minimum_odds: Number(minimumOddsInput.value || 1),
@@ -315,7 +334,7 @@ sortButtons.forEach((button) => {
     renderRows();
   });
 });
-modeInput.addEventListener("change", updateModeFields);
+modeInputs.forEach((input) => input.addEventListener("change", updateModeFields));
 [stakeInput, commissionInput, rewardInput, rewardTypeInput, minimumOddsInput].forEach((input) => {
   input.addEventListener("input", updateCalculation);
   input.addEventListener("change", updateCalculation);

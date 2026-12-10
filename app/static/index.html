@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f2f3ed">
     <title>Matchday | Matched Betting Finder</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -52,11 +53,17 @@
               <span class="panel-index">01</span>
             </div>
 
-            <label class="field-label" for="mode-input">Bet type</label>
-            <select id="mode-input" class="field-control">
-              <option value="qualifying">Qualifying bet</option>
-              <option value="free_bet">Free bet</option>
-            </select>
+            <fieldset class="bet-type-group">
+              <legend class="field-label">Select bet type</legend>
+              <label class="bet-type-option">
+                <input type="radio" name="bet-type" value="qualifying" checked>
+                <span>Qualifying Bet</span>
+              </label>
+              <label class="bet-type-option">
+                <input type="radio" name="bet-type" value="free_bet">
+                <span>Free Bet</span>
+              </label>
+            </fieldset>
 
             <label class="field-label" for="stake-input" id="stake-label">Qualifying stake</label>
             <div class="currency-input">
@@ -118,7 +125,7 @@
                 <div class="mobile-sort">
                   <label for="mobile-sort">SORT</label>
                   <select id="mobile-sort">
-                    <option value="fixture">Fixture / outcome</option>
+                    <option value="fixture">Fixture</option>
                     <option value="bookmaker">Bookmaker</option>
                     <option value="back">Back odds</option>
                     <option value="lay">Smarkets lay odds</option>
@@ -141,8 +148,9 @@
               <table class="opportunity-table">
                 <thead>
                   <tr>
-                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="fixture" data-sort-label="fixture and outcome"><span>FIXTURE / OUTCOME</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="fixture" data-sort-label="fixture"><span>FIXTURE</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="bookmaker" data-sort-label="bookmaker"><span>BOOKMAKER</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col"><span>BET SIDE</span></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="back" data-sort-label="back odds"><span>BACK</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="lay" data-sort-label="Smarkets lay odds"><span>SMARKETS LAY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="liability" data-sort-label="lay liability"><span>LAY / LIABILITY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
@@ -150,7 +158,7 @@
                   </tr>
                 </thead>
                 <tbody id="opportunity-rows">
-                  <tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
+                  <tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
                 </tbody>
               </table>
             </div>

@@ -128,6 +128,8 @@ class OpportunityParsingTests(unittest.TestCase):
         self.assertEqual(opportunities[0]["outcome"], "Home FC")
         self.assertEqual(opportunities[0]["lay_odds"], 2.1)
         self.assertEqual(opportunities[0]["bookmaker_updated_at"], "2026-12-10T19:55:33Z")
+        self.assertLess(opportunities[0]["free_bet_lay_stake"], opportunities[0]["lay_stake"])
+        self.assertLess(opportunities[0]["free_bet_lay_liability"], opportunities[0]["lay_liability"])
 
     def test_missing_lay_market_does_not_create_false_opportunities(self):
         payload = [{"bookmakers": [{"key": "smarkets", "markets": []}]}]

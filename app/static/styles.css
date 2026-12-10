@@ -73,6 +73,10 @@ h1 span { color: var(--forest); }
 .panel-heading h2, .market-heading h2 { margin: 0; font-size: 18px; letter-spacing: 0; }
 .panel-index { color: #a6b0a9; font-family: "Space Grotesk", sans-serif; font-size: 12px; }
 .field-label { display: block; margin: 15px 0 7px; color: #43524b; font-size: 11px; font-weight: 700; }
+.bet-type-group { margin: 0 0 15px; padding: 12px; border: 0; border-radius: 6px; background: #f1f3f4; }
+.bet-type-group .field-label { margin: 0 0 8px; color: var(--ink); font-size: 13px; }
+.bet-type-option { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 2px; color: var(--forest-dark); font-size: 12px; font-weight: 700; cursor: pointer; }
+.bet-type-option input { width: 17px; height: 17px; margin: 0; accent-color: #19c8b7; }
 .field-control, .currency-input, .unit-input { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 5px; background: #fbfcf9; color: var(--ink); }
 .field-control { padding: 0 11px; font-size: 12px; }
 .currency-input, .unit-input { display: flex; align-items: center; overflow: hidden; }
@@ -126,8 +130,10 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
 .opportunity-table td { padding: 13px 12px; border-top: 1px solid #edf0eb; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .opportunity-row { cursor: pointer; transition: background 120ms ease; }
 .opportunity-row:hover, .opportunity-row[aria-selected="true"] { background: #f4f8ef; }
-.event-name { display: block; color: var(--ink); font-size: 11px; font-weight: 700; }
-.event-sub { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+.event-name { display: block; color: var(--ink); font-size: 15px; font-weight: 700; }
+.event-name .versus { color: var(--ink); font-size: 11px; font-weight: 500; }
+.event-sub { display: block; margin-top: 5px; color: #43524b; font-size: 11px; font-weight: 600; }
+.bet-side { display: inline-block; padding: 5px 8px; border-radius: 4px; background: #edf2e8; color: var(--forest); font-size: 11px; font-weight: 700; }
 .outcome-tag { display: inline-block; margin-top: 5px; padding: 3px 6px; border-radius: 3px; background: #edf2e8; color: var(--forest); font-size: 9px; font-weight: 700; }
 .bookmaker-name { color: #43524b; font-weight: 600; }
 .odds-value { font-family: "Space Grotesk", sans-serif; font-size: 13px; font-weight: 600; }
@@ -173,16 +179,17 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
   .opportunity-table tr.opportunity-row td { width: auto; padding: 0; border: 0; white-space: normal; }
   .opportunity-table tr.opportunity-row td:nth-child(1) { grid-column: 1; grid-row: 1; }
   .opportunity-table tr.opportunity-row td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(3), .opportunity-table tr.opportunity-row td:nth-child(4), .opportunity-table tr.opportunity-row td:nth-child(5), .opportunity-table tr.opportunity-row td:nth-child(6) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 3; }
-  .opportunity-table tr.opportunity-row td:nth-child(3)::before { content: "BACK"; }
-  .opportunity-table tr.opportunity-row td:nth-child(4)::before { content: "LAY"; }
-  .opportunity-table tr.opportunity-row td:nth-child(5)::before { content: "LIABILITY"; }
-  .opportunity-table tr.opportunity-row td:nth-child(6)::before { content: "NET"; }
-  .opportunity-table tr.opportunity-row td:nth-child(3)::before, .opportunity-table tr.opportunity-row td:nth-child(4)::before, .opportunity-table tr.opportunity-row td:nth-child(5)::before, .opportunity-table tr.opportunity-row td:nth-child(6)::before { color: var(--muted); font-family: "DM Sans", sans-serif; font-size: 8px; font-weight: 700; }
-  .opportunity-table tr.opportunity-row td:nth-child(3) { grid-column: 1; }
-  .opportunity-table tr.opportunity-row td:nth-child(4) { grid-column: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(5) { grid-column: 1; grid-row: 4; }
-  .opportunity-table tr.opportunity-row td:nth-child(6) { grid-column: 2; grid-row: 4; }
+  .opportunity-table tr.opportunity-row td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .opportunity-table tr.opportunity-row td:nth-child(4), .opportunity-table tr.opportunity-row td:nth-child(5), .opportunity-table tr.opportunity-row td:nth-child(6), .opportunity-table tr.opportunity-row td:nth-child(7) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 3; }
+  .opportunity-table tr.opportunity-row td:nth-child(4)::before { content: "BACK"; }
+  .opportunity-table tr.opportunity-row td:nth-child(5)::before { content: "LAY"; }
+  .opportunity-table tr.opportunity-row td:nth-child(6)::before { content: "LIABILITY"; }
+  .opportunity-table tr.opportunity-row td:nth-child(7)::before { content: "NET"; }
+  .opportunity-table tr.opportunity-row td:nth-child(4)::before, .opportunity-table tr.opportunity-row td:nth-child(5)::before, .opportunity-table tr.opportunity-row td:nth-child(6)::before, .opportunity-table tr.opportunity-row td:nth-child(7)::before { color: var(--muted); font-family: "DM Sans", sans-serif; font-size: 8px; font-weight: 700; }
+  .opportunity-table tr.opportunity-row td:nth-child(4) { grid-column: 1; }
+  .opportunity-table tr.opportunity-row td:nth-child(5) { grid-column: 2; }
+  .opportunity-table tr.opportunity-row td:nth-child(6) { grid-column: 1; grid-row: 4; }
+  .opportunity-table tr.opportunity-row td:nth-child(7) { grid-column: 2; grid-row: 4; }
   .empty-row td { height: 130px; }
   .market-footer { flex-direction: column; padding: 11px 15px; }
   .disclaimer { align-items: flex-start; }
