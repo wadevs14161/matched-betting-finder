@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2f3ed">
+    <title>Matchday | Matched Betting Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Matchday home">
+          <span class="brand-mark">M</span>
+          <span>MATCHDAY<span class="brand-dot">.</span></span>
+        </a>
+        <div class="topbar-meta">
+          <span class="live-indicator"><span></span> LOCAL WORKBENCH</span>
+          <span class="topbar-divider"></span>
+          <span class="league-label">ENGLISH PREMIER LEAGUE</span>
+        </div>
+        <button id="refresh-button" class="refresh-button" type="button">
+          <span class="refresh-icon" aria-hidden="true">&#8635;</span>
+          <span>Refresh odds</span>
+        </button>
+      </header>
+
+      <main>
+        <section class="intro-row" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow">MATCH RESULT / 1X2</p>
+            <h1 id="page-title">Find your next <span>edge.</span></h1>
+            <p class="intro-copy">Compare bookmaker back prices with Smarkets lay prices across upcoming fixtures.</p>
+          </div>
+          <div class="feed-status" id="feed-status" role="status" aria-live="polite">
+            <span class="status-light"></span>
+            <span id="status-text">Checking feed setup</span>
+          </div>
+        </section>
+
+        <div class="workspace">
+          <aside class="control-panel" aria-label="Bet calculator">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">YOUR SETTINGS</p>
+                <h2>Hedge calculator</h2>
+              </div>
+              <span class="panel-index">01</span>
+            </div>
+
+            <label class="field-label" for="mode-input">Bet type</label>
+            <select id="mode-input" class="field-control">
+              <option value="qualifying">Qualifying bet</option>
+              <option value="free_bet">Free bet</option>
+            </select>
+
+            <label class="field-label" for="stake-input" id="stake-label">Qualifying stake</label>
+            <div class="currency-input">
+              <span>GBP</span>
+              <input id="stake-input" type="number" min="0.05" step="0.01" value="10">
+            </div>
+
+            <label class="field-label" for="commission-input">Smarkets commission</label>
+            <div class="unit-input">
+              <input id="commission-input" type="number" min="0" max="10" step="0.1" value="0">
+              <span>%</span>
+            </div>
+
+            <div id="offer-fields" class="offer-fields">
+              <div class="field-divider"></div>
+              <p class="eyebrow offer-eyebrow">PROMOTION TERMS</p>
+              <label class="field-label" for="reward-input">Reward amount</label>
+              <div class="currency-input">
+                <span>GBP</span>
+                <input id="reward-input" type="number" min="0" step="0.01" value="0">
+              </div>
+
+              <label class="field-label" for="reward-type-input">Reward type</label>
+              <select id="reward-type-input" class="field-control">
+                <option value="free_bet">Free bet</option>
+                <option value="cash">Cash</option>
+              </select>
+
+              <label class="field-label" for="minimum-odds-input">Minimum qualifying odds</label>
+              <input id="minimum-odds-input" class="field-control" type="number" min="1" step="0.01" value="1">
+              <p class="field-help">Enter the offer rules shown by your bookmaker. Leave reward at £0 to exclude it.</p>
+            </div>
+
+            <div class="selection-card" id="selection-card">
+              <span class="selection-icon" aria-hidden="true">+</span>
+              <p>Select an opportunity<br>to calculate the hedge.</p>
+            </div>
+            <div class="calculation-results" id="calculation-results" aria-live="polite" hidden></div>
+            <p class="panel-footnote">Estimates assume the displayed odds are still available and the full lay stake is matched.</p>
+          </aside>
+
+          <section class="market-panel" aria-labelledby="market-title">
+            <div class="market-heading">
+              <div>
+                <p class="eyebrow">UPCOMING FIXTURES</p>
+                <h2 id="market-title">Best qualifying positions</h2>
+              </div>
+              <div class="market-controls">
+                <label class="bookmaker-filter" for="bookmaker-filter">
+                  <span>BOOKIE</span>
+                  <select id="bookmaker-filter">
+                    <option value="all">All bookies</option>
+                    <option value="Betfred">Betfred</option>
+                    <option value="William Hill">William Hill</option>
+                    <option value="Sky Bet">Sky Bet</option>
+                    <option value="Virgin Bet">Virgin Bet</option>
+                  </select>
+                </label>
+                <div class="mobile-sort">
+                  <label for="mobile-sort">SORT</label>
+                  <select id="mobile-sort">
+                    <option value="fixture">Fixture / outcome</option>
+                    <option value="bookmaker">Bookmaker</option>
+                    <option value="back">Back odds</option>
+                    <option value="lay">Smarkets lay odds</option>
+                    <option value="liability">Lay liability</option>
+                    <option value="net">Net profit</option>
+                  </select>
+                  <button id="sort-direction" class="sort-direction" type="button" title="Change sort to ascending" aria-label="Change sort to ascending">&#8595;</button>
+                </div>
+                <div class="market-count" id="market-count">-- <span>positions</span></div>
+              </div>
+            </div>
+            <div class="market-toolbar">
+              <span id="ranking-note">Ranked by estimated guaranteed return</span>
+              <span class="toolbar-meta">
+                <span id="api-usage">API quota updates on refresh</span>
+                <span id="updated-at">Not refreshed</span>
+              </span>
+            </div>
+            <div class="table-scroll">
+              <table class="opportunity-table">
+                <thead>
+                  <tr>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="fixture" data-sort-label="fixture and outcome"><span>FIXTURE / OUTCOME</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="bookmaker" data-sort-label="bookmaker"><span>BOOKMAKER</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="back" data-sort-label="back odds"><span>BACK</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="lay" data-sort-label="Smarkets lay odds"><span>SMARKETS LAY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="liability" data-sort-label="lay liability"><span>LAY / LIABILITY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
+                    <th scope="col" aria-sort="descending"><button class="sort-button" type="button" data-sort="net" data-sort-label="net profit"><span>NET</span><span class="sort-indicator" aria-hidden="true">&#8595;</span></button></th>
+                  </tr>
+                </thead>
+                <tbody id="opportunity-rows">
+                  <tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="market-footer">
+              <span><span class="footer-dot"></span> The Odds API · Betfred · William Hill · Sky Bet · Virgin Bet · Smarkets</span>
+              <span>Prices are indicative, not a bet placement</span>
+            </div>
+          </section>
+        </div>
+
+        <footer class="disclaimer">
+          <span class="disclaimer-mark">i</span>
+          <p>Odds and promotion terms can change. Confirm the market, prices, eligibility, and commission directly before betting. This finder does not place bets.</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

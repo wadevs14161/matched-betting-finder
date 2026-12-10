@@ -1,0 +1,139 @@
+import unittest
+
+from app.domain import calculate_bet, extract_opportunities
+
+
+class CalculateBetTests(unittest.TestCase):
+    def test_qualifying_bet_uses_exchange_commission(self):
+        result = calculate_bet(3.0, 3.2, 10, commission_percent=2)
+
+        self.assertEqual(result["lay_stake"], 9.43)
+        self.assertEqual(result["lay_liability"], 20.75)
+        self.assertEqual(result["guaranteed_profit"], -0.76)
+
+    def test_free_bet_stake_is_not_counted_as_cash_cost(self):
+        result = calculate_bet(3.0, 3.2, 10, mode="free_bet")
+
+        self.assertEqual(result["lay_stake"], 6.25)
+        self.assertEqual(result["profit_if_back_wins"], 6.25)
+        self.assertEqual(result["profit_if_back_loses"], 6.25)
+        self.assertEqual(result["guaranteed_profit"], 6.25)
+
+    def test_qualifying_reward_is_not_counted_below_minimum_odds(self):
+        result = calculate_bet(
+            2.0,
+            2.1,
+            10,
+            reward_amount=5,
+            minimum_odds=2.2,
+        )
+
+        self.assertFalse(result["reward_eligible"])
+        self.assertEqual(result["reward_conversion"], 0)
+
+    def test_invalid_odds_are_rejected(self):
+        with self.assertRaises(ValueError):
+            calculate_bet(1.0, 2.0, 10)
+
+
+class OpportunityParsingTests(unittest.TestCase):
+    def test_matches_three_outcomes_and_four_bookmakers_to_smarkets_lays(self):
+        payload = [
+            {
+                "id": "fixture-1",
+                "home_team": "Home FC",
+                "away_team": "Away FC",
+                "commence_time": "2026-12-11T19:00:00Z",
+                "bookmakers": [
+                    {
+                        "key": "smarkets",
+                        "markets": [
+                            {
+                                "key": "h2h_lay",
+                                "last_update": "2026-12-10T12:00:00Z",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.1},
+                                    {"name": "Draw", "price": 3.4},
+                                    {"name": "Away FC", "price": 3.8},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "betfred_uk",
+                        "title": "Betfred",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.2},
+                                    {"name": "Draw", "price": 3.5},
+                                    {"name": "Away FC", "price": 3.9},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "williamhill",
+                        "title": "William Hill",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.3},
+                                    {"name": "Draw", "price": 3.6},
+                                    {"name": "Away FC", "price": 4.0},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "skybet",
+                        "title": "Sky Bet",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.4},
+                                    {"name": "Draw", "price": 3.7},
+                                    {"name": "Away FC", "price": 4.1},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "virginbet",
+                        "title": "Virgin Bet",
+                        "last_update": "2026-12-10T19:55:33Z",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "last_update": "2026-12-10T19:55:33Z",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.5},
+                                    {"name": "Draw", "price": 3.8},
+                                    {"name": "Away FC", "price": 4.2},
+                                ],
+                            }
+                        ],
+                    },
+                ],
+            }
+        ]
+
+        opportunities = extract_opportunities(payload, stake=10)
+
+        self.assertEqual(len(opportunities), 12)
+        self.assertEqual(opportunities[0]["bookmaker"], "Virgin Bet")
+        self.assertEqual(opportunities[0]["outcome"], "Home FC")
+        self.assertEqual(opportunities[0]["lay_odds"], 2.1)
+        self.assertEqual(opportunities[0]["bookmaker_updated_at"], "2026-12-10T19:55:33Z")
+
+    def test_missing_lay_market_does_not_create_false_opportunities(self):
+        payload = [{"bookmakers": [{"key": "smarkets", "markets": []}]}]
+
+        self.assertEqual(extract_opportunities(payload), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
