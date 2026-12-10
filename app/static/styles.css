@@ -71,6 +71,8 @@ h1 span { color: var(--forest); }
 .panel-heading, .market-heading { display: flex; justify-content: space-between; align-items: flex-start; }
 .panel-heading { margin-bottom: 21px; }
 .panel-heading h2, .market-heading h2 { margin: 0; font-size: 18px; letter-spacing: 0; }
+.market-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.odds-update-time { color: #43524b; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .panel-index { color: #a6b0a9; font-family: "Space Grotesk", sans-serif; font-size: 12px; }
 .field-label { display: block; margin: 15px 0 7px; color: #43524b; font-size: 11px; font-weight: 700; }
 .bet-type-group { margin: 0 0 15px; padding: 12px; border: 0; border-radius: 6px; background: #f1f3f4; }
@@ -85,9 +87,6 @@ h1 span { color: var(--forest); }
 .currency-input > span { border-right: 1px solid var(--line); }
 .unit-input > span { border-left: 1px solid var(--line); }
 .field-control:focus, .currency-input:focus-within, .unit-input:focus-within { outline: 2px solid rgba(22, 75, 60, 0.18); border-color: var(--forest); }
-.field-divider { height: 1px; margin: 20px 0 17px; background: var(--line); }
-.offer-eyebrow { margin-bottom: 3px; color: var(--forest); }
-.field-help { margin: 7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .selection-card { display: flex; gap: 10px; align-items: flex-start; margin-top: 21px; padding: 12px; border-radius: 5px; background: #f1f5ec; color: var(--muted); }
 .selection-icon { width: 19px; height: 19px; display: grid; place-items: center; flex: 0 0 19px; border: 1px solid #cbd9c6; border-radius: 50%; color: var(--forest); font-size: 13px; }
 .selection-card p { margin: 1px 0 0; font-size: 10px; line-height: 1.5; }
@@ -98,9 +97,6 @@ h1 span { color: var(--forest); }
 .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
 .calc-item span { display: block; color: var(--muted); font-size: 9px; }
 .calc-item strong { display: block; margin-top: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.calc-breakdown { margin: 13px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.55; }
-.eligibility { margin: 11px 0 0; padding: 8px; border-radius: 4px; background: #f1f5ec; color: var(--forest); font-size: 10px; }
-.eligibility[data-eligible="false"] { background: #fff1ed; color: var(--negative); }
 .panel-footnote { margin: 13px 0 0; color: #929c96; font-size: 9px; line-height: 1.5; }
 
 .market-panel { min-width: 0; overflow: hidden; }
@@ -131,17 +127,27 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
 .opportunity-row { cursor: pointer; transition: background 120ms ease; }
 .opportunity-row:hover, .opportunity-row[aria-selected="true"] { background: #f4f8ef; }
 .event-name { display: block; color: var(--ink); font-size: 15px; font-weight: 700; }
+.team-name { display: inline-block; }
+.selected-team { padding: 2px 6px; border-radius: 4px; background: var(--forest); color: #fff; }
 .event-name .versus { color: var(--ink); font-size: 11px; font-weight: 500; }
-.event-sub { display: block; margin-top: 5px; color: #43524b; font-size: 11px; font-weight: 600; }
-.bet-side { display: inline-block; padding: 5px 8px; border-radius: 4px; background: #edf2e8; color: var(--forest); font-size: 11px; font-weight: 700; }
-.outcome-tag { display: inline-block; margin-top: 5px; padding: 3px 6px; border-radius: 3px; background: #edf2e8; color: var(--forest); font-size: 9px; font-weight: 700; }
+.event-sub { display: block; margin-top: 5px; color: #35463f; font-size: 13px; font-weight: 600; }
+.selection-chip { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 4px; background: var(--forest); color: #fff; font-size: 10px; font-weight: 700; }
+.bookmaker-cell { display: inline-flex; align-items: center; gap: 8px; }
+.bookmaker-icon { width: 24px; height: 24px; border-radius: 4px; object-fit: contain; }
 .bookmaker-name { color: #43524b; font-weight: 600; }
-.odds-value { font-family: "Space Grotesk", sans-serif; font-size: 13px; font-weight: 600; }
-.net-value { color: var(--positive); font-family: "Space Grotesk", sans-serif; font-size: 12px; font-weight: 700; }
+.odds-value { font-family: "Space Grotesk", sans-serif; font-size: 15px; font-weight: 600; }
+.opportunity-table td.lay-values { font-size: 13px; font-weight: 600; }
+.net-value { color: var(--positive); font-family: "Space Grotesk", sans-serif; font-size: 14px; font-weight: 700; }
 .net-value.negative { color: var(--negative); }
 .empty-row td { height: 180px; color: var(--muted); text-align: center; white-space: normal; }
 .empty-row td > span:last-child { max-width: 300px; display: inline-block; text-align: left; line-height: 1.6; vertical-align: middle; }
 .empty-mark { display: inline-grid; width: 30px; height: 30px; margin-right: 11px; place-items: center; border-radius: 50%; background: #edf2e8; color: var(--forest); font-size: 17px; vertical-align: middle; }
+.opportunity-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px; border-top: 1px solid var(--line); }
+.opportunity-pagination[hidden] { display: none; }
+.pagination-button { min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 4px; background: #fbfcf9; color: var(--forest); font-size: 11px; font-weight: 700; }
+.pagination-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.pagination-button:focus-visible { outline: 2px solid rgba(22, 75, 60, 0.3); outline-offset: 1px; }
+.page-status { color: #43524b; font-size: 10px; font-weight: 600; text-align: center; }
 .market-footer { display: flex; justify-content: space-between; gap: 14px; padding: 12px 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
 .market-footer > span:first-child { display: inline-flex; align-items: center; gap: 7px; }
 .footer-dot { width: 6px; height: 6px; flex-basis: 6px; background: var(--positive); }
@@ -179,18 +185,19 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
   .opportunity-table tr.opportunity-row td { width: auto; padding: 0; border: 0; white-space: normal; }
   .opportunity-table tr.opportunity-row td:nth-child(1) { grid-column: 1; grid-row: 1; }
   .opportunity-table tr.opportunity-row td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(3) { grid-column: 2; grid-row: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(4), .opportunity-table tr.opportunity-row td:nth-child(5), .opportunity-table tr.opportunity-row td:nth-child(6), .opportunity-table tr.opportunity-row td:nth-child(7) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 3; }
-  .opportunity-table tr.opportunity-row td:nth-child(4)::before { content: "BACK"; }
-  .opportunity-table tr.opportunity-row td:nth-child(5)::before { content: "LAY"; }
-  .opportunity-table tr.opportunity-row td:nth-child(6)::before { content: "LIABILITY"; }
-  .opportunity-table tr.opportunity-row td:nth-child(7)::before { content: "NET"; }
-  .opportunity-table tr.opportunity-row td:nth-child(4)::before, .opportunity-table tr.opportunity-row td:nth-child(5)::before, .opportunity-table tr.opportunity-row td:nth-child(6)::before, .opportunity-table tr.opportunity-row td:nth-child(7)::before { color: var(--muted); font-family: "DM Sans", sans-serif; font-size: 8px; font-weight: 700; }
-  .opportunity-table tr.opportunity-row td:nth-child(4) { grid-column: 1; }
-  .opportunity-table tr.opportunity-row td:nth-child(5) { grid-column: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(6) { grid-column: 1; grid-row: 4; }
-  .opportunity-table tr.opportunity-row td:nth-child(7) { grid-column: 2; grid-row: 4; }
+  .opportunity-table tr.opportunity-row td:nth-child(3), .opportunity-table tr.opportunity-row td:nth-child(4), .opportunity-table tr.opportunity-row td:nth-child(5), .opportunity-table tr.opportunity-row td:nth-child(6) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 3; }
+  .opportunity-table tr.opportunity-row td:nth-child(3)::before { content: "BACK"; }
+  .opportunity-table tr.opportunity-row td:nth-child(4)::before { content: "LAY"; }
+  .opportunity-table tr.opportunity-row td:nth-child(5)::before { content: "LIABILITY"; }
+  .opportunity-table tr.opportunity-row td:nth-child(6)::before { content: "NET"; }
+  .opportunity-table tr.opportunity-row td:nth-child(3)::before, .opportunity-table tr.opportunity-row td:nth-child(4)::before, .opportunity-table tr.opportunity-row td:nth-child(5)::before, .opportunity-table tr.opportunity-row td:nth-child(6)::before { color: var(--muted); font-family: "DM Sans", sans-serif; font-size: 9px; font-weight: 700; }
+  .opportunity-table tr.opportunity-row td:nth-child(3) { grid-column: 1; }
+  .opportunity-table tr.opportunity-row td:nth-child(4) { grid-column: 2; }
+  .opportunity-table tr.opportunity-row td:nth-child(5) { grid-column: 1; grid-row: 4; }
+  .opportunity-table tr.opportunity-row td:nth-child(6) { grid-column: 2; grid-row: 4; }
   .empty-row td { height: 130px; }
+  .opportunity-pagination { padding: 11px 15px; }
+  .page-status { font-size: 9px; }
   .market-footer { flex-direction: column; padding: 11px 15px; }
   .disclaimer { align-items: flex-start; }
 }

@@ -24,10 +24,6 @@
           <span class="topbar-divider"></span>
           <span class="league-label">ENGLISH PREMIER LEAGUE</span>
         </div>
-        <button id="refresh-button" class="refresh-button" type="button">
-          <span class="refresh-icon" aria-hidden="true">&#8635;</span>
-          <span>Refresh odds</span>
-        </button>
       </header>
 
       <main>
@@ -77,26 +73,6 @@
               <span>%</span>
             </div>
 
-            <div id="offer-fields" class="offer-fields">
-              <div class="field-divider"></div>
-              <p class="eyebrow offer-eyebrow">PROMOTION TERMS</p>
-              <label class="field-label" for="reward-input">Reward amount</label>
-              <div class="currency-input">
-                <span>GBP</span>
-                <input id="reward-input" type="number" min="0" step="0.01" value="0">
-              </div>
-
-              <label class="field-label" for="reward-type-input">Reward type</label>
-              <select id="reward-type-input" class="field-control">
-                <option value="free_bet">Free bet</option>
-                <option value="cash">Cash</option>
-              </select>
-
-              <label class="field-label" for="minimum-odds-input">Minimum qualifying odds</label>
-              <input id="minimum-odds-input" class="field-control" type="number" min="1" step="0.01" value="1">
-              <p class="field-help">Enter the offer rules shown by your bookmaker. Leave reward at £0 to exclude it.</p>
-            </div>
-
             <div class="selection-card" id="selection-card">
               <span class="selection-icon" aria-hidden="true">+</span>
               <p>Select an opportunity<br>to calculate the hedge.</p>
@@ -109,7 +85,13 @@
             <div class="market-heading">
               <div>
                 <p class="eyebrow">UPCOMING FIXTURES</p>
-                <h2 id="market-title">Best qualifying positions</h2>
+                <div class="market-title-row">
+                  <button id="refresh-button" class="refresh-button" type="button">
+                    <span class="refresh-icon" aria-hidden="true">&#8635;</span>
+                    <span>Refresh odds</span>
+                  </button>
+                  <span id="updated-at" class="odds-update-time">Not refreshed</span>
+                </div>
               </div>
               <div class="market-controls">
                 <label class="bookmaker-filter" for="bookmaker-filter">
@@ -141,7 +123,6 @@
               <span id="ranking-note">Ranked by estimated guaranteed return</span>
               <span class="toolbar-meta">
                 <span id="api-usage">API quota updates on refresh</span>
-                <span id="updated-at">Not refreshed</span>
               </span>
             </div>
             <div class="table-scroll">
@@ -150,7 +131,6 @@
                   <tr>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="fixture" data-sort-label="fixture"><span>FIXTURE</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="bookmaker" data-sort-label="bookmaker"><span>BOOKMAKER</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
-                    <th scope="col"><span>BET SIDE</span></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="back" data-sort-label="back odds"><span>BACK</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="lay" data-sort-label="Smarkets lay odds"><span>SMARKETS LAY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="liability" data-sort-label="lay liability"><span>LAY / LIABILITY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
@@ -158,10 +138,15 @@
                   </tr>
                 </thead>
                 <tbody id="opportunity-rows">
-                  <tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
+                  <tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
                 </tbody>
               </table>
             </div>
+            <nav id="opportunity-pagination" class="opportunity-pagination" aria-label="Opportunity pages" hidden>
+              <button id="previous-page" class="pagination-button" type="button" aria-label="Previous page">Previous</button>
+              <span id="page-status" class="page-status" aria-live="polite"></span>
+              <button id="next-page" class="pagination-button" type="button" aria-label="Next page">Next</button>
+            </nav>
             <div class="market-footer">
               <span><span class="footer-dot"></span> The Odds API · Betfred · William Hill · Sky Bet · Virgin Bet · Smarkets</span>
               <span>Prices are indicative, not a bet placement</span>

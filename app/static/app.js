@@ -8,6 +8,10 @@ const bookmakerFilter = document.querySelector("#bookmaker-filter");
 const mobileSort = document.querySelector("#mobile-sort");
 const sortDirectionButton = document.querySelector("#sort-direction");
 const sortButtons = [...document.querySelectorAll(".sort-button")];
+const pagination = document.querySelector("#opportunity-pagination");
+const previousPageButton = document.querySelector("#previous-page");
+const nextPageButton = document.querySelector("#next-page");
+const pageStatus = document.querySelector("#page-status");
 const updatedAt = document.querySelector("#updated-at");
 const apiUsage = document.querySelector("#api-usage");
 const rankingNote = document.querySelector("#ranking-note");
@@ -15,16 +19,22 @@ const modeInputs = [...document.querySelectorAll('input[name="bet-type"]')];
 const stakeInput = document.querySelector("#stake-input");
 const stakeLabel = document.querySelector("#stake-label");
 const commissionInput = document.querySelector("#commission-input");
-const offerFields = document.querySelector("#offer-fields");
-const rewardInput = document.querySelector("#reward-input");
-const rewardTypeInput = document.querySelector("#reward-type-input");
-const minimumOddsInput = document.querySelector("#minimum-odds-input");
 const selectionCard = document.querySelector("#selection-card");
 const calculationResults = document.querySelector("#calculation-results");
+
+const bookmakerIcons = {
+  betfred_uk: "https://www.betfred.com/assets/favicons/favicon-32x32.png?ca819f2",
+  williamhill: "https://apps.static-cs.williamhill.com/inter-splash/static/images/32x32.png",
+  skybet: "https://skybet.com/tbd/assets/favicon-apple.png",
+  virginbet: "https://www.virginbet.com/images/favicon/favicon-32x32.png",
+  smarkets: "https://smarkets.com/favicon.ico",
+};
 
 let opportunities = [];
 let selectedOpportunity = null;
 let calculationRequest = 0;
+let currentPage = 1;
+let currentPageSize = window.matchMedia("(max-width: 760px)").matches ? 5 : 10;
 let sortState = { key: "net", direction: "desc" };
 
 function escapeHtml(value) {
@@ -146,27 +156,46 @@ function renderRows() {
   renderSortState();
 
   if (!visible.length) {
+    pagination.hidden = true;
     const message = opportunities.length
       ? `No positions found for ${bookmakerFilter.selectedOptions[0].textContent}.`
       : emptyMessage.textContent;
-    rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
+    rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
     return;
   }
 
-  rowsContainer.innerHTML = visible.map((item) => {
+  const pageCount = Math.ceil(visible.length / currentPageSize);
+  currentPage = Math.min(currentPage, pageCount);
+  const firstItem = (currentPage - 1) * currentPageSize;
+  const lastItem = Math.min(firstItem + currentPageSize, visible.length);
+  pagination.hidden = pageCount <= 1;
+  previousPageButton.disabled = currentPage === 1;
+  nextPageButton.disabled = currentPage === pageCount;
+  pageStatus.textContent = `Page ${currentPage} of ${pageCount} · Showing ${firstItem + 1}–${lastItem} of ${visible.length}`;
+
+  rowsContainer.innerHTML = visible.slice(firstItem, lastItem).map((item) => {
     const isSelected = selectedOpportunity?.id === item.id;
     const estimate = estimateForMode(item);
     const isPositive = estimate.guaranteed_profit >= 0;
+    const bookmakerIcon = bookmakerIcons[item.bookmaker_key];
+    const homeIsSelection = item.outcome === item.home_team;
+    const awayIsSelection = item.outcome === item.away_team;
+    const isDrawSelection = item.outcome.toLowerCase() === "draw";
     return `<tr class="opportunity-row" data-id="${escapeHtml(item.id)}" aria-selected="${isSelected}">
-      <td><span class="event-name"><span>${escapeHtml(item.home_team)}</span><span class="versus"> v </span><span>${escapeHtml(item.away_team)}</span></span><span class="event-sub">${escapeHtml(displayTime(item.commence_time))}</span></td>
-      <td><span class="bookmaker-name">${escapeHtml(item.bookmaker)}</span>${displayUpdateTime(item.bookmaker_updated_at) ? `<span class="event-sub">Odds updated ${escapeHtml(displayUpdateTime(item.bookmaker_updated_at))}</span>` : ""}</td>
-      <td><span class="bet-side">${escapeHtml(item.outcome)}</span></td>
+      <td><span class="event-name"><span class="team-name ${homeIsSelection ? "selected-team" : ""}">${escapeHtml(item.home_team)}</span><span class="versus"> v </span><span class="team-name ${awayIsSelection ? "selected-team" : ""}">${escapeHtml(item.away_team)}</span></span><span class="event-sub">${escapeHtml(displayTime(item.commence_time))}</span>${isDrawSelection ? `<span class="selection-chip">Bet on Draw</span>` : ""}</td>
+      <td><span class="bookmaker-cell">${bookmakerIcon ? `<img class="bookmaker-icon" src="${escapeHtml(bookmakerIcon)}" alt="" aria-hidden="true">` : ""}<span class="bookmaker-name">${escapeHtml(item.bookmaker)}</span></span></td>
       <td><span class="odds-value">${Number(item.bookmaker_odds).toFixed(2)}</span></td>
       <td><span class="odds-value">${Number(item.lay_odds).toFixed(2)}</span></td>
-      <td>${money(estimate.lay_stake)} / ${money(estimate.lay_liability)}</td>
+      <td class="lay-values">${money(estimate.lay_stake)} / ${money(estimate.lay_liability)}</td>
       <td><span class="net-value ${isPositive ? "" : "negative"}">${isPositive ? "+" : ""}${money(estimate.guaranteed_profit)}</span></td>
     </tr>`;
   }).join("");
+
+  rowsContainer.querySelectorAll(".bookmaker-icon").forEach((icon) => {
+    icon.addEventListener("error", () => {
+      icon.hidden = true;
+    }, { once: true });
+  });
 
   rowsContainer.querySelectorAll(".opportunity-row").forEach((row) => {
     row.addEventListener("click", () => {
@@ -178,6 +207,7 @@ function renderRows() {
 }
 
 function handleBookmakerFilter() {
+  currentPage = 1;
   if (selectedOpportunity && !visibleOpportunities().some((item) => item.id === selectedOpportunity.id)) {
     selectedOpportunity = null;
     calculationRequest += 1;
@@ -190,17 +220,13 @@ function handleBookmakerFilter() {
 function updateModeFields() {
   const isQualifying = selectedBetMode() === "qualifying";
   stakeLabel.textContent = isQualifying ? "Qualifying stake" : "Free bet amount";
-  offerFields.hidden = !isQualifying;
+  currentPage = 1;
   renderRows();
   updateCalculation();
 }
 
 function renderCalculation(result) {
-  const isQualifying = result.mode === "qualifying";
   const profitClass = result.guaranteed_profit >= 0 ? "" : "negative";
-  const breakdown = isQualifying
-    ? `Qualifying bet alone: ${money(result.qualifying_profit)}. ${result.reward_conversion > 0 ? `Reward conversion estimate: ${money(result.reward_conversion)}.` : "Reward conversion not included."}`
-    : "Free-bet stake is treated as non-cash and is not included in the return.";
 
   selectionCard.hidden = true;
   calculationResults.hidden = false;
@@ -210,9 +236,7 @@ function renderCalculation(result) {
       <div class="calc-item"><span>Lay liability</span><strong>${money(result.lay_liability)}</strong></div>
       <div class="calc-item"><span>If selection wins</span><strong>${money(result.profit_if_back_wins)}</strong></div>
       <div class="calc-item"><span>If selection loses</span><strong>${money(result.profit_if_back_loses)}</strong></div>
-    </div>
-    <p class="calc-breakdown">${escapeHtml(breakdown)}</p>
-    ${isQualifying ? `<p class="eligibility" data-eligible="${result.reward_eligible}">${result.reward_eligible ? "Current back odds meet the entered minimum." : "Current back odds are below the entered promotion minimum; reward excluded."}</p>` : ""}`;
+    </div>`;
 }
 
 async function updateCalculation() {
@@ -224,9 +248,6 @@ async function updateCalculation() {
     stake: Number(stakeInput.value),
     commission_percent: Number(commissionInput.value || 0),
     mode: selectedBetMode(),
-    reward_amount: Number(rewardInput.value || 0),
-    reward_type: rewardTypeInput.value,
-    minimum_odds: Number(minimumOddsInput.value || 1),
   };
 
   try {
@@ -262,11 +283,18 @@ async function refreshOdds() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Could not load odds.");
     opportunities = data.opportunities;
+    currentPage = 1;
     selectedOpportunity = opportunities.find((item) => item.id === selectedOpportunity?.id) ?? null;
     emptyMessage.textContent = data.event_count
       ? "No matching positions yet. The feed may not list all four sources or Smarkets lay prices for these fixtures."
       : "No Premier League events with odds are available right now.";
-    updatedAt.textContent = `Updated ${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).format(new Date(data.fetched_at))}`;
+    const updateTimestamps = data.opportunities
+      .map((item) => Date.parse(item.bookmaker_updated_at))
+      .filter(Number.isFinite);
+    const latestUpdate = updateTimestamps.length
+      ? new Date(Math.max(...updateTimestamps)).toISOString()
+      : null;
+    updatedAt.textContent = `${latestUpdate ? "Odds updated" : "Odds checked"} ${displayUpdateTime(latestUpdate || data.fetched_at)}`;
     const usage = [];
     if (data.requests_remaining !== null) usage.push(`${data.requests_remaining} credits remaining`);
     if (data.requests_used !== null) usage.push(`${data.requests_used} used`);
@@ -282,6 +310,7 @@ async function refreshOdds() {
   } catch (error) {
     opportunities = [];
     selectedOpportunity = null;
+    currentPage = 1;
     emptyMessage.textContent = error.message;
     updatedAt.textContent = "Not refreshed";
     apiUsage.textContent = "API quota unavailable";
@@ -314,14 +343,34 @@ async function checkSetup() {
 
 refreshButton.addEventListener("click", refreshOdds);
 bookmakerFilter.addEventListener("change", handleBookmakerFilter);
+previousPageButton.addEventListener("click", () => {
+  if (currentPage > 1) {
+    currentPage -= 1;
+    renderRows();
+  }
+});
+nextPageButton.addEventListener("click", () => {
+  currentPage += 1;
+  renderRows();
+});
+window.addEventListener("resize", () => {
+  const pageSize = window.matchMedia("(max-width: 760px)").matches ? 5 : 10;
+  if (pageSize !== currentPageSize) {
+    currentPageSize = pageSize;
+    currentPage = 1;
+    renderRows();
+  }
+});
 mobileSort.addEventListener("change", () => {
   if (sortState.key !== mobileSort.value) {
     sortState = { key: mobileSort.value, direction: mobileSort.value === "net" ? "desc" : "asc" };
+    currentPage = 1;
     renderRows();
   }
 });
 sortDirectionButton.addEventListener("click", () => {
   sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+  currentPage = 1;
   renderRows();
 });
 sortButtons.forEach((button) => {
@@ -331,11 +380,12 @@ sortButtons.forEach((button) => {
     } else {
       sortState = { key: button.dataset.sort, direction: "asc" };
     }
+    currentPage = 1;
     renderRows();
   });
 });
 modeInputs.forEach((input) => input.addEventListener("change", updateModeFields));
-[stakeInput, commissionInput, rewardInput, rewardTypeInput, minimumOddsInput].forEach((input) => {
+[stakeInput, commissionInput].forEach((input) => {
   input.addEventListener("input", updateCalculation);
   input.addEventListener("change", updateCalculation);
 });
