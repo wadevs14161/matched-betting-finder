@@ -33,12 +33,12 @@ The provider key stays on the server and is read from `.env`; do not commit `.en
 
 - The Odds API v4: Premier League (`soccer_epl`), match-result market (`h2h`), decimal odds, and UK bookmaker keys for Betfred, William Hill, Sky Bet, Virgin Bet, and Smarkets.
 - Smarkets lay odds are matched by outcome from the provider's `h2h_lay` market. Positions without a matching lay price are omitted.
-- Enter promotion terms manually. For qualifying bets, the calculator can estimate a cash reward or free-bet conversion using the current prices; free-bet calculations treat the free-bet stake as non-cash.
+- The calculator supports qualifying bets and free bets; free-bet calculations treat the free-bet stake as non-cash.
 - GBP is used throughout. Smarkets commission defaults to 0% as requested and is editable per calculation. Stake is editable per opportunity.
 
 ## Calculation notes
 
-Lay stakes are rounded to the nearest penny, with a £0.05 minimum. Qualifying-bet hedges include exchange commission on lay winnings. The free-bet estimate assumes stake-not-returned terms. Promotion rules, market liquidity, price movement, rejected bets, limits, and account-specific terms can change the result; verify all details with each operator before betting. Provider prices may be delayed or unavailable and are not guaranteed to be executable.
+Lay stakes are rounded to the nearest penny, with a £0.05 minimum. Qualifying-bet hedges include exchange commission on lay winnings. The free-bet estimate assumes stake-not-returned terms. SNR retention is the estimated guaranteed free-bet return as a percentage of the free-bet stake. Promotion rules, market liquidity, price movement, rejected bets, limits, and account-specific terms can change the result; verify all details with each operator before betting. Provider prices may be delayed or unavailable and are not guaranteed to be executable.
 
 ## Tests
 

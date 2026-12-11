@@ -61,6 +61,12 @@
               </label>
             </fieldset>
 
+            <label class="field-label" for="back-odds-input">Back odds (bookmaker)</label>
+            <input id="back-odds-input" class="field-control" type="number" min="1.01" step="0.01" placeholder="e.g. 2.50">
+
+            <label class="field-label" for="lay-odds-input">Lay odds (Smarkets)</label>
+            <input id="lay-odds-input" class="field-control" type="number" min="1.01" step="0.01" placeholder="e.g. 2.60">
+
             <label class="field-label" for="stake-input" id="stake-label">Qualifying stake</label>
             <div class="currency-input">
               <span>GBP</span>
@@ -75,10 +81,10 @@
 
             <div class="selection-card" id="selection-card">
               <span class="selection-icon" aria-hidden="true">+</span>
-              <p>Select an opportunity<br>to calculate the hedge.</p>
+              <p>Select a position or enter odds above to calculate the hedge.</p>
             </div>
             <div class="calculation-results" id="calculation-results" aria-live="polite" hidden></div>
-            <p class="panel-footnote">Estimates assume the displayed odds are still available and the full lay stake is matched.</p>
+            <p class="panel-footnote">Select a position to load API odds, or edit the odds above. Estimates assume odds are available and the full lay stake is matched.</p>
           </aside>
 
           <section class="market-panel" aria-labelledby="market-title">
@@ -113,6 +119,7 @@
                     <option value="lay">Smarkets lay odds</option>
                     <option value="liability">Lay liability</option>
                     <option value="net">Net profit</option>
+                    <option value="snr">SNR retention</option>
                   </select>
                   <button id="sort-direction" class="sort-direction" type="button" title="Change sort to ascending" aria-label="Change sort to ascending">&#8595;</button>
                 </div>
@@ -135,10 +142,11 @@
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="lay" data-sort-label="Smarkets lay odds"><span>SMARKETS LAY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="liability" data-sort-label="lay liability"><span>LAY / LIABILITY</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                     <th scope="col" aria-sort="descending"><button class="sort-button" type="button" data-sort="net" data-sort-label="net profit"><span>NET</span><span class="sort-indicator" aria-hidden="true">&#8595;</span></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="snr" data-sort-label="SNR retention"><span>SNR RETENTION %</span><span class="sort-indicator" aria-hidden="true">&#8597;</span></button></th>
                   </tr>
                 </thead>
                 <tbody id="opportunity-rows">
-                  <tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
+                  <tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span id="empty-message">Add your API key in .env, then refresh odds.</span></td></tr>
                 </tbody>
               </table>
             </div>

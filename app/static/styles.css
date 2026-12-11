@@ -139,6 +139,7 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
 .opportunity-table td.lay-values { font-size: 13px; font-weight: 600; }
 .net-value { color: var(--positive); font-family: "Space Grotesk", sans-serif; font-size: 14px; font-weight: 700; }
 .net-value.negative { color: var(--negative); }
+.retention-value { color: var(--forest); font-family: "Space Grotesk", sans-serif; font-size: 14px; font-weight: 700; }
 .empty-row td { height: 180px; color: var(--muted); text-align: center; white-space: normal; }
 .empty-row td > span:last-child { max-width: 300px; display: inline-block; text-align: left; line-height: 1.6; vertical-align: middle; }
 .empty-mark { display: inline-grid; width: 30px; height: 30px; margin-right: 11px; place-items: center; border-radius: 50%; background: #edf2e8; color: var(--forest); font-size: 17px; vertical-align: middle; }
@@ -185,16 +186,19 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
   .opportunity-table tr.opportunity-row td { width: auto; padding: 0; border: 0; white-space: normal; }
   .opportunity-table tr.opportunity-row td:nth-child(1) { grid-column: 1; grid-row: 1; }
   .opportunity-table tr.opportunity-row td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(3), .opportunity-table tr.opportunity-row td:nth-child(4), .opportunity-table tr.opportunity-row td:nth-child(5), .opportunity-table tr.opportunity-row td:nth-child(6) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 3; }
+  .opportunity-table tr.opportunity-row td:nth-child(3), .opportunity-table tr.opportunity-row td:nth-child(4) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 3; }
+  .opportunity-table tr.opportunity-row td:nth-child(5), .opportunity-table tr.opportunity-row td:nth-child(6) { display: inline-flex; align-items: baseline; gap: 5px; grid-row: 4; }
   .opportunity-table tr.opportunity-row td:nth-child(3)::before { content: "BACK"; }
   .opportunity-table tr.opportunity-row td:nth-child(4)::before { content: "LAY"; }
   .opportunity-table tr.opportunity-row td:nth-child(5)::before { content: "LIABILITY"; }
   .opportunity-table tr.opportunity-row td:nth-child(6)::before { content: "NET"; }
-  .opportunity-table tr.opportunity-row td:nth-child(3)::before, .opportunity-table tr.opportunity-row td:nth-child(4)::before, .opportunity-table tr.opportunity-row td:nth-child(5)::before, .opportunity-table tr.opportunity-row td:nth-child(6)::before { color: var(--muted); font-family: "DM Sans", sans-serif; font-size: 9px; font-weight: 700; }
+  .opportunity-table tr.opportunity-row td:nth-child(7) { display: inline-flex; align-items: baseline; gap: 5px; grid-column: 1 / -1; grid-row: 5; }
+  .opportunity-table tr.opportunity-row td:nth-child(7)::before { content: "SNR"; }
+  .opportunity-table tr.opportunity-row td:nth-child(3)::before, .opportunity-table tr.opportunity-row td:nth-child(4)::before, .opportunity-table tr.opportunity-row td:nth-child(5)::before, .opportunity-table tr.opportunity-row td:nth-child(6)::before, .opportunity-table tr.opportunity-row td:nth-child(7)::before { color: var(--muted); font-family: "DM Sans", sans-serif; font-size: 9px; font-weight: 700; }
   .opportunity-table tr.opportunity-row td:nth-child(3) { grid-column: 1; }
   .opportunity-table tr.opportunity-row td:nth-child(4) { grid-column: 2; }
-  .opportunity-table tr.opportunity-row td:nth-child(5) { grid-column: 1; grid-row: 4; }
-  .opportunity-table tr.opportunity-row td:nth-child(6) { grid-column: 2; grid-row: 4; }
+  .opportunity-table tr.opportunity-row td:nth-child(5) { grid-column: 1; }
+  .opportunity-table tr.opportunity-row td:nth-child(6) { grid-column: 2; }
   .empty-row td { height: 130px; }
   .opportunity-pagination { padding: 11px 15px; }
   .page-status { font-size: 9px; }

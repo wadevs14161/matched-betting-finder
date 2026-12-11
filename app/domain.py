@@ -173,6 +173,11 @@ def extract_opportunities(
                     commission_percent,
                     mode="free_bet",
                 )
+                free_bet_retention = (
+                    _decimal(free_bet_estimate["guaranteed_profit"])
+                    / _decimal(stake)
+                    * Decimal("100")
+                ).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
                 opportunities.append(
                     {
                         "id": f"{event.get('id')}:{bookmaker_key}:{_normalize(label)}",
@@ -195,6 +200,7 @@ def extract_opportunities(
                         "free_bet_guaranteed_profit": free_bet_estimate["guaranteed_profit"],
                         "free_bet_lay_stake": free_bet_estimate["lay_stake"],
                         "free_bet_lay_liability": free_bet_estimate["lay_liability"],
+                        "free_bet_retention_percent": float(free_bet_retention),
                     }
                 )
 

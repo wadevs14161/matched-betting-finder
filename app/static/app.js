@@ -16,6 +16,8 @@ const updatedAt = document.querySelector("#updated-at");
 const apiUsage = document.querySelector("#api-usage");
 const rankingNote = document.querySelector("#ranking-note");
 const modeInputs = [...document.querySelectorAll('input[name="bet-type"]')];
+const backOddsInput = document.querySelector("#back-odds-input");
+const layOddsInput = document.querySelector("#lay-odds-input");
 const stakeInput = document.querySelector("#stake-input");
 const stakeLabel = document.querySelector("#stake-label");
 const commissionInput = document.querySelector("#commission-input");
@@ -112,6 +114,7 @@ function visibleOpportunities() {
     lay: (item) => Number(item.lay_odds),
     liability: (item) => Number(estimateForMode(item).lay_liability),
     net: (item) => Number(estimateForMode(item).guaranteed_profit),
+    snr: (item) => Number(item.free_bet_retention_percent),
   };
   const getValue = accessors[sortState.key];
 
@@ -160,7 +163,7 @@ function renderRows() {
     const message = opportunities.length
       ? `No positions found for ${bookmakerFilter.selectedOptions[0].textContent}.`
       : emptyMessage.textContent;
-    rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="6"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
+    rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
     return;
   }
 
@@ -188,6 +191,7 @@ function renderRows() {
       <td><span class="odds-value">${Number(item.lay_odds).toFixed(2)}</span></td>
       <td class="lay-values">${money(estimate.lay_stake)} / ${money(estimate.lay_liability)}</td>
       <td><span class="net-value ${isPositive ? "" : "negative"}">${isPositive ? "+" : ""}${money(estimate.guaranteed_profit)}</span></td>
+      <td><span class="retention-value">${Number(item.free_bet_retention_percent).toFixed(1)}%</span></td>
     </tr>`;
   }).join("");
 
@@ -200,6 +204,8 @@ function renderRows() {
   rowsContainer.querySelectorAll(".opportunity-row").forEach((row) => {
     row.addEventListener("click", () => {
       selectedOpportunity = opportunities.find((item) => item.id === row.dataset.id) ?? null;
+      backOddsInput.value = Number(selectedOpportunity.bookmaker_odds).toFixed(2);
+      layOddsInput.value = Number(selectedOpportunity.lay_odds).toFixed(2);
       renderRows();
       updateCalculation();
     });
@@ -240,12 +246,35 @@ function renderCalculation(result) {
 }
 
 async function updateCalculation() {
-  if (!selectedOpportunity) return;
   const requestId = ++calculationRequest;
+  const bookmakerOdds = Number(backOddsInput.value);
+  const layOdds = Number(layOddsInput.value);
+  const stake = Number(stakeInput.value);
+  if (
+    !backOddsInput.value
+    || !layOddsInput.value
+    || !stakeInput.value
+    || !Number.isFinite(bookmakerOdds)
+    || !Number.isFinite(layOdds)
+    || !Number.isFinite(stake)
+    || bookmakerOdds <= 1
+    || layOdds <= 1
+    || stake <= 0
+  ) {
+    calculationResults.hidden = true;
+    selectionCard.hidden = false;
+    if (backOddsInput.value || layOddsInput.value) {
+      selectionCard.querySelector("p").textContent = "Enter odds above 1.00 and a stake greater than zero.";
+    } else {
+      selectionCard.querySelector("p").textContent = "Select a position or enter odds above to calculate the hedge.";
+    }
+    return;
+  }
+
   const payload = {
-    bookmaker_odds: selectedOpportunity.bookmaker_odds,
-    lay_odds: selectedOpportunity.lay_odds,
-    stake: Number(stakeInput.value),
+    bookmaker_odds: bookmakerOdds,
+    lay_odds: layOdds,
+    stake,
     commission_percent: Number(commissionInput.value || 0),
     mode: selectedBetMode(),
   };
@@ -285,6 +314,10 @@ async function refreshOdds() {
     opportunities = data.opportunities;
     currentPage = 1;
     selectedOpportunity = opportunities.find((item) => item.id === selectedOpportunity?.id) ?? null;
+    if (selectedOpportunity) {
+      backOddsInput.value = Number(selectedOpportunity.bookmaker_odds).toFixed(2);
+      layOddsInput.value = Number(selectedOpportunity.lay_odds).toFixed(2);
+    }
     emptyMessage.textContent = data.event_count
       ? "No matching positions yet. The feed may not list all four sources or Smarkets lay prices for these fixtures."
       : "No Premier League events with odds are available right now.";
@@ -385,7 +418,7 @@ sortButtons.forEach((button) => {
   });
 });
 modeInputs.forEach((input) => input.addEventListener("change", updateModeFields));
-[stakeInput, commissionInput].forEach((input) => {
+[backOddsInput, layOddsInput, stakeInput, commissionInput].forEach((input) => {
   input.addEventListener("input", updateCalculation);
   input.addEventListener("change", updateCalculation);
 });
