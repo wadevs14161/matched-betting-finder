@@ -9,6 +9,10 @@ BOOKMAKERS = {
     "williamhill": "William Hill",
     "skybet": "Sky Bet",
     "virginbet": "Virgin Bet",
+    "betano_uk": "Betano",
+    "ladbrokes_uk": "Ladbrokes",
+    "boylesports": "BOYLE Sports",
+    "paddypower": "Paddy Power",
 }
 
 

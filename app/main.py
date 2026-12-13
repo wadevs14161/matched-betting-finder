@@ -17,7 +17,10 @@ load_dotenv()
 
 APP_DIR = Path(__file__).parent
 ODDS_URL = "https://api.the-odds-api.com/v4/sports/soccer_epl/odds"
-BOOKMAKER_KEYS = "betfred_uk,williamhill,skybet,virginbet,smarkets"
+BOOKMAKER_KEYS = (
+    "betfred_uk,williamhill,skybet,virginbet,"
+    "betano_uk,ladbrokes_uk,boylesports,paddypower,smarkets"
+)
 
 app = FastAPI(title="Premier League Matched Betting Finder")
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")

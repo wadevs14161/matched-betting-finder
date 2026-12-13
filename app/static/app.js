@@ -29,6 +29,9 @@ const bookmakerIcons = {
   williamhill: "https://apps.static-cs.williamhill.com/inter-splash/static/images/32x32.png",
   skybet: "https://skybet.com/tbd/assets/favicon-apple.png",
   virginbet: "https://www.virginbet.com/images/favicon/favicon-32x32.png",
+  ladbrokes_uk: "https://scmedia.ladbrokes.com/$-$/ae98af5df6794c1ebea87a0db4a0e8f0.svg",
+  boylesports: "https://www.boylesports.com/favicon.ico",
+  paddypower: "https://www.paddypower.com/favicon.ico",
   smarkets: "https://smarkets.com/favicon.ico",
 };
 
@@ -319,7 +322,7 @@ async function refreshOdds() {
       layOddsInput.value = Number(selectedOpportunity.lay_odds).toFixed(2);
     }
     emptyMessage.textContent = data.event_count
-      ? "No matching positions yet. The feed may not list all four sources or Smarkets lay prices for these fixtures."
+      ? "No matching positions yet. The feed may not list odds from every bookmaker or matching Smarkets lay prices for these fixtures."
       : "No Premier League events with odds are available right now.";
     const updateTimestamps = data.opportunities
       .map((item) => Date.parse(item.bookmaker_updated_at))

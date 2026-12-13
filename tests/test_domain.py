@@ -37,7 +37,7 @@ class CalculateBetTests(unittest.TestCase):
 
 
 class OpportunityParsingTests(unittest.TestCase):
-    def test_matches_three_outcomes_and_four_bookmakers_to_smarkets_lays(self):
+    def test_matches_three_outcomes_and_eight_bookmakers_to_smarkets_lays(self):
         payload = [
             {
                 "id": "fixture-1",
@@ -117,13 +117,82 @@ class OpportunityParsingTests(unittest.TestCase):
                             }
                         ],
                     },
+                    {
+                        "key": "betano_uk",
+                        "title": "Betano",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.2},
+                                    {"name": "Draw", "price": 3.45},
+                                    {"name": "Away FC", "price": 3.85},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "ladbrokes_uk",
+                        "title": "Ladbrokes",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.22},
+                                    {"name": "Draw", "price": 3.45},
+                                    {"name": "Away FC", "price": 3.85},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "boylesports",
+                        "title": "BOYLE Sports",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.25},
+                                    {"name": "Draw", "price": 3.5},
+                                    {"name": "Away FC", "price": 3.9},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "paddypower",
+                        "title": "Paddy Power",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.18},
+                                    {"name": "Draw", "price": 3.4},
+                                    {"name": "Away FC", "price": 3.8},
+                                ],
+                            }
+                        ],
+                    },
                 ],
             }
         ]
 
         opportunities = extract_opportunities(payload, stake=10)
 
-        self.assertEqual(len(opportunities), 12)
+        self.assertEqual(len(opportunities), 24)
+        self.assertEqual(
+            {opportunity["bookmaker_key"] for opportunity in opportunities},
+            {
+                "betfred_uk",
+                "williamhill",
+                "skybet",
+                "virginbet",
+                "betano_uk",
+                "ladbrokes_uk",
+                "boylesports",
+                "paddypower",
+            },
+        )
         self.assertEqual(opportunities[0]["bookmaker"], "Virgin Bet")
         self.assertEqual(opportunities[0]["outcome"], "Home FC")
         self.assertEqual(opportunities[0]["lay_odds"], 2.1)

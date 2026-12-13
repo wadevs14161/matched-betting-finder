@@ -1,6 +1,6 @@
 # Matchday Matched Betting Finder
 
-A local FastAPI app that compares Premier League match-result odds from Betfred, William Hill, Sky Bet, and Virgin Bet with Smarkets lay odds. It ranks qualifying positions and calculates qualifying-bet and free-bet hedges. It does not place bets.
+A local FastAPI app that compares Premier League match-result odds from Betfred, William Hill, Sky Bet, Virgin Bet, Betano, Ladbrokes, BOYLE Sports, and Paddy Power with Smarkets lay odds. It ranks qualifying positions and calculates qualifying-bet and free-bet hedges. It does not place bets.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ The provider key stays on the server and is read from `.env`; do not commit `.en
 
 ## Current scope
 
-- The Odds API v4: Premier League (`soccer_epl`), match-result market (`h2h`), decimal odds, and UK bookmaker keys for Betfred, William Hill, Sky Bet, Virgin Bet, and Smarkets.
+- The Odds API v4: Premier League (`soccer_epl`), match-result market (`h2h`), decimal odds, and bookmaker keys for Betfred, William Hill, Sky Bet, Virgin Bet, Betano, Ladbrokes, BOYLE Sports, Paddy Power, and Smarkets.
 - Smarkets lay odds are matched by outcome from the provider's `h2h_lay` market. Positions without a matching lay price are omitted.
 - The calculator supports qualifying bets and free bets; free-bet calculations treat the free-bet stake as non-cash.
 - GBP is used throughout. Smarkets commission defaults to 0% as requested and is editable per calculation. Stake is editable per opportunity.
