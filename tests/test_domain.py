@@ -37,7 +37,7 @@ class CalculateBetTests(unittest.TestCase):
 
 
 class OpportunityParsingTests(unittest.TestCase):
-    def test_matches_three_outcomes_and_eight_bookmakers_to_smarkets_lays(self):
+    def test_matches_three_outcomes_and_twenty_bookmakers_to_smarkets_lays(self):
         payload = [
             {
                 "id": "fixture-1",
@@ -173,13 +173,71 @@ class OpportunityParsingTests(unittest.TestCase):
                             }
                         ],
                     },
+                    {
+                        "key": "betvictor",
+                        "title": "BetVictor",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.28},
+                                    {"name": "Draw", "price": 3.5},
+                                    {"name": "Away FC", "price": 3.9},
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "livescorebet",
+                        "title": "LiveScore Bet",
+                        "markets": [
+                            {
+                                "key": "h2h",
+                                "outcomes": [
+                                    {"name": "Home FC", "price": 2.26},
+                                    {"name": "Draw", "price": 3.45},
+                                    {"name": "Away FC", "price": 3.85},
+                                ],
+                            }
+                        ],
+                    },
                 ],
             }
         ]
 
+        additional_bookmakers = [
+            ("sport888", "888sport"),
+            ("betfair_ex_uk", "Betfair Exchange"),
+            ("betfair_sb_uk", "Betfair Sportsbook"),
+            ("betway", "Betway"),
+            ("casumo", "Casumo"),
+            ("coral", "Coral"),
+            ("grosvenor", "Grosvenor"),
+            ("leovegas", "LeoVegas"),
+            ("matchbook", "Matchbook"),
+            ("unibet_uk", "Unibet"),
+        ]
+        for index, (key, title) in enumerate(additional_bookmakers):
+            payload[0]["bookmakers"].append(
+                {
+                    "key": key,
+                    "title": title,
+                    "markets": [
+                        {
+                            "key": "h2h",
+                            "outcomes": [
+                                {"name": "Home FC", "price": 2.1 + index / 100},
+                                {"name": "Draw", "price": 3.4},
+                                {"name": "Away FC", "price": 3.8},
+                            ],
+                        }
+                    ],
+                }
+            )
+
         opportunities = extract_opportunities(payload, stake=10)
 
-        self.assertEqual(len(opportunities), 24)
+        self.assertEqual(len(opportunities), 60)
         self.assertEqual(
             {opportunity["bookmaker_key"] for opportunity in opportunities},
             {
@@ -191,6 +249,18 @@ class OpportunityParsingTests(unittest.TestCase):
                 "ladbrokes_uk",
                 "boylesports",
                 "paddypower",
+                "betvictor",
+                "livescorebet",
+                "sport888",
+                "betfair_ex_uk",
+                "betfair_sb_uk",
+                "betway",
+                "casumo",
+                "coral",
+                "grosvenor",
+                "leovegas",
+                "matchbook",
+                "unibet_uk",
             },
         )
         self.assertEqual(opportunities[0]["bookmaker"], "Virgin Bet")

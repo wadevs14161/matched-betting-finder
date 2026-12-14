@@ -19,7 +19,9 @@ APP_DIR = Path(__file__).parent
 ODDS_URL = "https://api.the-odds-api.com/v4/sports/soccer_epl/odds"
 BOOKMAKER_KEYS = (
     "betfred_uk,williamhill,skybet,virginbet,"
-    "betano_uk,ladbrokes_uk,boylesports,paddypower,smarkets"
+    "betano_uk,ladbrokes_uk,boylesports,paddypower,betvictor,livescorebet,"
+    "sport888,betfair_ex_uk,betfair_sb_uk,betway,casumo,coral,grosvenor,"
+    "leovegas,matchbook,unibet_uk,smarkets"
 )
 
 app = FastAPI(title="Premier League Matched Betting Finder")

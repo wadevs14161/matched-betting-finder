@@ -13,6 +13,18 @@ BOOKMAKERS = {
     "ladbrokes_uk": "Ladbrokes",
     "boylesports": "BOYLE Sports",
     "paddypower": "Paddy Power",
+    "betvictor": "BetVictor",
+    "livescorebet": "LiveScore Bet",
+    "sport888": "888sport",
+    "betfair_ex_uk": "Betfair Exchange",
+    "betfair_sb_uk": "Betfair Sportsbook",
+    "betway": "Betway",
+    "casumo": "Casumo",
+    "coral": "Coral",
+    "grosvenor": "Grosvenor",
+    "leovegas": "LeoVegas",
+    "matchbook": "Matchbook",
+    "unibet_uk": "Unibet",
 }
 
 

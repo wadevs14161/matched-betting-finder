@@ -32,6 +32,18 @@ const bookmakerIcons = {
   ladbrokes_uk: "https://scmedia.ladbrokes.com/$-$/ae98af5df6794c1ebea87a0db4a0e8f0.svg",
   boylesports: "https://www.boylesports.com/favicon.ico",
   paddypower: "https://www.paddypower.com/favicon.ico",
+  betvictor: "https://www.betvictor.com/favicon.ico",
+  livescorebet: "https://www.livescorebet.com/favicon.ico",
+  sport888: "https://www.888sport.com/favicon.ico",
+  betfair_ex_uk: "https://www.betfair.com/favicon.ico",
+  betfair_sb_uk: "https://www.betfair.com/favicon.ico",
+  betway: "https://betway.com/favicon.ico",
+  casumo: "https://www.casumo.com/favicon.ico",
+  coral: "https://sports.coral.co.uk/favicon.ico",
+  grosvenor: "https://www.grosvenorcasinos.com/favicon.ico",
+  leovegas: "https://www.leovegas.com/favicon.ico",
+  matchbook: "https://www.matchbook.com/favicon.ico",
+  unibet_uk: "https://www.unibet.co.uk/favicon.ico",
   smarkets: "https://smarkets.com/favicon.ico",
 };
 
