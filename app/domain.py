@@ -26,6 +26,11 @@ BOOKMAKERS = {
     "matchbook": "Matchbook",
     "unibet_uk": "Unibet",
 }
+LAY_MARKET_KEYS = {
+    "h2h": "h2h_lay",
+    "h2h_3_way": "h2h_3_way_lay",
+    "outrights": "outrights_lay",
+}
 
 
 def _decimal(value: Any) -> Decimal:
@@ -143,82 +148,82 @@ def extract_opportunities(
         if smarkets is None:
             continue
 
-        lay_market = next(
-            (market for market in smarkets.get("markets", []) if market.get("key") == "h2h_lay"),
-            None,
-        )
-        if lay_market is None:
-            continue
-        lay_prices = {
-            _normalize(outcome.get("name", "")): outcome
-            for outcome in lay_market.get("outcomes", [])
+        lay_markets = {
+            market.get("key"): market
+            for market in smarkets.get("markets", [])
         }
 
         for bookmaker_key, bookmaker_name in BOOKMAKERS.items():
             bookmaker = bookmakers.get(bookmaker_key)
             if bookmaker is None:
                 continue
-            back_market = next(
-                (market for market in bookmaker.get("markets", []) if market.get("key") == "h2h"),
-                None,
-            )
-            if back_market is None:
-                continue
 
-            for outcome in back_market.get("outcomes", []):
-                label = str(outcome.get("name", ""))
-                lay_outcome = lay_prices.get(_normalize(label))
-                if lay_outcome is None:
+            for back_market in bookmaker.get("markets", []):
+                lay_market_key = LAY_MARKET_KEYS.get(back_market.get("key"))
+                lay_market = lay_markets.get(lay_market_key)
+                if lay_market is None:
                     continue
+                lay_prices = {
+                    _normalize(outcome.get("name", "")): outcome
+                    for outcome in lay_market.get("outcomes", [])
+                }
 
-                back_odds = _decimal(outcome.get("price", 0))
-                exchange_odds = _decimal(lay_outcome.get("price", 0))
-                if back_odds <= 1 or exchange_odds <= 1:
-                    continue
+                for outcome in back_market.get("outcomes", []):
+                    label = str(outcome.get("name", ""))
+                    lay_outcome = lay_prices.get(_normalize(label))
+                    if lay_outcome is None:
+                        continue
 
-                estimate = calculate_bet(
-                    back_odds,
-                    exchange_odds,
-                    stake,
-                    commission_percent,
-                )
-                free_bet_estimate = calculate_bet(
-                    back_odds,
-                    exchange_odds,
-                    stake,
-                    commission_percent,
-                    mode="free_bet",
-                )
-                free_bet_retention = (
-                    _decimal(free_bet_estimate["guaranteed_profit"])
-                    / _decimal(stake)
-                    * Decimal("100")
-                ).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-                opportunities.append(
-                    {
-                        "id": f"{event.get('id')}:{bookmaker_key}:{_normalize(label)}",
-                        "event_id": event.get("id"),
-                        "home_team": event.get("home_team", ""),
-                        "away_team": event.get("away_team", ""),
-                        "commence_time": event.get("commence_time"),
-                        "outcome": label,
-                        "bookmaker": bookmaker_name,
-                        "bookmaker_key": bookmaker_key,
-                        "bookmaker_odds": float(back_odds),
-                        "lay_odds": float(exchange_odds),
-                        "bookmaker_url": bookmaker.get("link"),
-                        "bookmaker_updated_at": bookmaker.get("last_update")
-                        or back_market.get("last_update"),
-                        "smarkets_updated_at": lay_market.get("last_update"),
-                        "guaranteed_profit": estimate["guaranteed_profit"],
-                        "lay_stake": estimate["lay_stake"],
-                        "lay_liability": estimate["lay_liability"],
-                        "free_bet_guaranteed_profit": free_bet_estimate["guaranteed_profit"],
-                        "free_bet_lay_stake": free_bet_estimate["lay_stake"],
-                        "free_bet_lay_liability": free_bet_estimate["lay_liability"],
-                        "free_bet_retention_percent": float(free_bet_retention),
-                    }
-                )
+                    back_odds = _decimal(outcome.get("price", 0))
+                    exchange_odds = _decimal(lay_outcome.get("price", 0))
+                    if back_odds <= 1 or exchange_odds <= 1:
+                        continue
+
+                    estimate = calculate_bet(
+                        back_odds,
+                        exchange_odds,
+                        stake,
+                        commission_percent,
+                    )
+                    free_bet_estimate = calculate_bet(
+                        back_odds,
+                        exchange_odds,
+                        stake,
+                        commission_percent,
+                        mode="free_bet",
+                    )
+                    free_bet_retention = (
+                        _decimal(free_bet_estimate["guaranteed_profit"])
+                        / _decimal(stake)
+                        * Decimal("100")
+                    ).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+                    opportunities.append(
+                        {
+                            "id": f"{event.get('id')}:{bookmaker_key}:{back_market.get('key')}:{_normalize(label)}",
+                            "event_id": event.get("id"),
+                            "event_title": event.get("sport_title") or event.get("sport_key") or "Event",
+                            "home_team": event.get("home_team") or "",
+                            "away_team": event.get("away_team") or "",
+                            "commence_time": event.get("commence_time"),
+                            "outcome": label,
+                            "market_key": back_market.get("key"),
+                            "bookmaker": bookmaker_name,
+                            "bookmaker_key": bookmaker_key,
+                            "bookmaker_odds": float(back_odds),
+                            "lay_odds": float(exchange_odds),
+                            "bookmaker_url": bookmaker.get("link"),
+                            "bookmaker_updated_at": bookmaker.get("last_update")
+                            or back_market.get("last_update"),
+                            "smarkets_updated_at": lay_market.get("last_update"),
+                            "guaranteed_profit": estimate["guaranteed_profit"],
+                            "lay_stake": estimate["lay_stake"],
+                            "lay_liability": estimate["lay_liability"],
+                            "free_bet_guaranteed_profit": free_bet_estimate["guaranteed_profit"],
+                            "free_bet_lay_stake": free_bet_estimate["lay_stake"],
+                            "free_bet_lay_liability": free_bet_estimate["lay_liability"],
+                            "free_bet_retention_percent": float(free_bet_retention),
+                        }
+                    )
 
     return sorted(opportunities, key=lambda item: item["guaranteed_profit"], reverse=True)
 

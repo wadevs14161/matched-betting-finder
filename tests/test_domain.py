@@ -271,6 +271,80 @@ class OpportunityParsingTests(unittest.TestCase):
         self.assertLess(opportunities[0]["free_bet_lay_liability"], opportunities[0]["lay_liability"])
         self.assertEqual(opportunities[0]["free_bet_retention_percent"], 71.4)
 
+    def test_matches_outright_prices_and_uses_event_title_when_teams_are_absent(self):
+        payload = [
+            {
+                "id": "outright-1",
+                "sport_key": "golf_masters_winner",
+                "sport_title": "Masters Tournament Winner",
+                "commence_time": "2026-04-09T12:00:00Z",
+                "bookmakers": [
+                    {
+                        "key": "smarkets",
+                        "markets": [
+                            {
+                                "key": "outrights_lay",
+                                "outcomes": [{"name": "Player One", "price": 8.0}],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "betfred_uk",
+                        "markets": [
+                            {
+                                "key": "outrights",
+                                "last_update": "2026-04-08T12:00:00Z",
+                                "outcomes": [{"name": "Player One", "price": 7.5}],
+                            }
+                        ],
+                    },
+                ],
+            }
+        ]
+
+        opportunities = extract_opportunities(payload, stake=10)
+
+        self.assertEqual(len(opportunities), 1)
+        self.assertEqual(opportunities[0]["market_key"], "outrights")
+        self.assertEqual(opportunities[0]["event_title"], "Masters Tournament Winner")
+        self.assertEqual(opportunities[0]["home_team"], "")
+        self.assertEqual(opportunities[0]["outcome"], "Player One")
+
+    def test_matches_three_way_market_to_its_matching_lay_market(self):
+        payload = [
+            {
+                "id": "three-way-1",
+                "home_team": "Home FC",
+                "away_team": "Away FC",
+                "bookmakers": [
+                    {
+                        "key": "smarkets",
+                        "markets": [
+                            {
+                                "key": "h2h_3_way_lay",
+                                "outcomes": [{"name": "Home FC", "price": 2.2}],
+                            }
+                        ],
+                    },
+                    {
+                        "key": "betfred_uk",
+                        "markets": [
+                            {
+                                "key": "h2h_3_way",
+                                "outcomes": [{"name": "Home FC", "price": 2.1}],
+                            }
+                        ],
+                    },
+                ],
+            }
+        ]
+
+        opportunities = extract_opportunities(payload, stake=10)
+
+        self.assertEqual(len(opportunities), 1)
+        self.assertEqual(opportunities[0]["market_key"], "h2h_3_way")
+        self.assertEqual(opportunities[0]["lay_odds"], 2.2)
+
     def test_missing_lay_market_does_not_create_false_opportunities(self):
         payload = [{"bookmakers": [{"key": "smarkets", "markets": []}]}]
 

@@ -1,6 +1,6 @@
 # Matchday Matched Betting Finder
 
-A local FastAPI app that compares Premier League match-result odds from UK bookmakers supported by The Odds API with Smarkets lay odds. It ranks qualifying positions and calculates qualifying-bet and free-bet hedges. It does not place bets.
+A local FastAPI app that compares odds across sports listed by The Odds API with UK bookmaker prices and Smarkets lay odds. It ranks qualifying positions and calculates qualifying-bet and free-bet hedges. It does not place bets.
 
 ## Run locally
 
@@ -31,8 +31,8 @@ The provider key stays on the server and is read from `.env`; do not commit `.en
 
 ## Current scope
 
-- The Odds API v4: Premier League (`soccer_epl`), match-result market (`h2h`), and decimal odds from 888sport, Betano, Betfair Exchange, Betfair Sportsbook, Betfred, BetVictor, Betway, BOYLE Sports, Casumo, Coral, Grosvenor, Ladbrokes, LeoVegas, LiveScore Bet, Matchbook, Paddy Power, Sky Bet, Unibet, Virgin Bet, William Hill, and Smarkets.
-- Smarkets lay odds are matched by outcome from the provider's `h2h_lay` market. Positions without a matching lay price are omitted.
+- The sport selector groups competitions by sport type and clearly labels Premier League (EPL) under Soccer. It loads active and inactive sports from The Odds API and includes an “All active sports” choice. Selecting it makes a separate odds request for each active sport (with bounded concurrency), so a refresh can use substantial API quota. The app combines successful results and reports any sports that fail; it requests match-result (`h2h`) odds for regular sports and outright (`outrights`) odds for sports marked as outright events by the provider.
+- Odds are requested from the UK region. Bookmaker coverage and supported markets vary by sport; only positions with a matching Smarkets lay market and outcome are shown. Outright and match markets use their corresponding lay-market keys.
 - The calculator supports qualifying bets and free bets; free-bet calculations treat the free-bet stake as non-cash.
 - GBP is used throughout. Smarkets commission defaults to 0% as requested and is editable per calculation. Stake is editable per opportunity.
 

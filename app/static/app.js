@@ -4,6 +4,8 @@ const statusText = document.querySelector("#status-text");
 const emptyMessage = document.querySelector("#empty-message");
 const rowsContainer = document.querySelector("#opportunity-rows");
 const marketCount = document.querySelector("#market-count");
+const sportFilter = document.querySelector("#sport-filter");
+const sportLabel = document.querySelector("#sport-label");
 const bookmakerFilter = document.querySelector("#bookmaker-filter");
 const mobileSort = document.querySelector("#mobile-sort");
 const sortDirectionButton = document.querySelector("#sort-direction");
@@ -14,6 +16,7 @@ const nextPageButton = document.querySelector("#next-page");
 const pageStatus = document.querySelector("#page-status");
 const updatedAt = document.querySelector("#updated-at");
 const apiUsage = document.querySelector("#api-usage");
+const sportErrors = document.querySelector("#sport-errors");
 const rankingNote = document.querySelector("#ranking-note");
 const modeInputs = [...document.querySelectorAll('input[name="bet-type"]')];
 const backOddsInput = document.querySelector("#back-odds-input");
@@ -48,6 +51,7 @@ const bookmakerIcons = {
 };
 
 let opportunities = [];
+let sports = [];
 let selectedOpportunity = null;
 let calculationRequest = 0;
 let currentPage = 1;
@@ -123,7 +127,9 @@ function visibleOpportunities() {
     bookmakerFilter.value === "all" || item.bookmaker === bookmakerFilter.value
   ));
   const accessors = {
-    fixture: (item) => `${item.home_team} v ${item.away_team}`,
+    fixture: (item) => item.home_team && item.away_team
+      ? `${item.home_team} v ${item.away_team}`
+      : item.event_title,
     bookmaker: (item) => item.bookmaker,
     back: (item) => Number(item.bookmaker_odds),
     lay: (item) => Number(item.lay_odds),
@@ -196,11 +202,23 @@ function renderRows() {
     const estimate = estimateForMode(item);
     const isPositive = estimate.guaranteed_profit >= 0;
     const bookmakerIcon = bookmakerIcons[item.bookmaker_key];
-    const homeIsSelection = item.outcome === item.home_team;
-    const awayIsSelection = item.outcome === item.away_team;
+    const hasParticipants = Boolean(item.home_team && item.away_team);
+    const homeIsSelection = hasParticipants && item.outcome === item.home_team;
+    const awayIsSelection = hasParticipants && item.outcome === item.away_team;
     const isDrawSelection = item.outcome.toLowerCase() === "draw";
+    const selectionChip = isDrawSelection
+      ? "Bet on Draw"
+      : !hasParticipants
+        ? `Bet on ${item.outcome}`
+        : "";
+    const eventName = hasParticipants
+      ? `<span class="event-name"><span class="team-name ${homeIsSelection ? "selected-team" : ""}">${escapeHtml(item.home_team)}</span><span class="versus"> v </span><span class="team-name ${awayIsSelection ? "selected-team" : ""}">${escapeHtml(item.away_team)}</span></span>`
+      : `<span class="event-name">${escapeHtml(item.event_title)}</span>`;
+    const eventSub = sportFilter.value === "all" && item.sport_title
+      ? `${escapeHtml(item.sport_title)} · ${escapeHtml(displayTime(item.commence_time))}`
+      : escapeHtml(displayTime(item.commence_time));
     return `<tr class="opportunity-row" data-id="${escapeHtml(item.id)}" aria-selected="${isSelected}">
-      <td><span class="event-name"><span class="team-name ${homeIsSelection ? "selected-team" : ""}">${escapeHtml(item.home_team)}</span><span class="versus"> v </span><span class="team-name ${awayIsSelection ? "selected-team" : ""}">${escapeHtml(item.away_team)}</span></span><span class="event-sub">${escapeHtml(displayTime(item.commence_time))}</span>${isDrawSelection ? `<span class="selection-chip">Bet on Draw</span>` : ""}</td>
+      <td>${eventName}<span class="event-sub">${eventSub}</span>${selectionChip ? `<span class="selection-chip">${escapeHtml(selectionChip)}</span>` : ""}</td>
       <td><span class="bookmaker-cell">${bookmakerIcon ? `<img class="bookmaker-icon" src="${escapeHtml(bookmakerIcon)}" alt="" aria-hidden="true">` : ""}<span class="bookmaker-name">${escapeHtml(item.bookmaker)}</span></span></td>
       <td><span class="odds-value">${Number(item.bookmaker_odds).toFixed(2)}</span></td>
       <td><span class="odds-value">${Number(item.lay_odds).toFixed(2)}</span></td>
@@ -311,16 +329,30 @@ async function updateCalculation() {
   }
 }
 
+function displaySportName(sport) {
+  return sport.key === "soccer_epl" ? "Premier League (EPL)" : sport.title;
+}
+
 async function refreshOdds() {
+  const allSportsSelected = sportFilter.value === "all";
+  const selectedSport = sports.find((sport) => sport.key === sportFilter.value);
+  if (!allSportsSelected && !selectedSport) {
+    setStatus("Select a sport first", "error");
+    return;
+  }
+  const sportTitle = allSportsSelected ? "all active sports" : selectedSport.title;
+  const marketKey = selectedSport?.has_outrights ? "outrights" : "h2h";
   refreshButton.disabled = true;
-  setStatus("Refreshing odds", "loading");
-  emptyMessage.textContent = "Fetching current Premier League prices...";
+  setStatus(`Refreshing ${sportTitle} odds`, "loading");
+  emptyMessage.textContent = `Fetching current ${sportTitle} prices...`;
   if (!opportunities.length) renderRows();
 
   const query = new URLSearchParams({
+    sport_key: allSportsSelected ? "all" : selectedSport.key,
     stake: stakeInput.value,
     commission_percent: commissionInput.value || "0",
   });
+  if (!allSportsSelected) query.set("market_key", marketKey);
 
   try {
     const response = await fetch(`/api/events?${query}`);
@@ -333,9 +365,22 @@ async function refreshOdds() {
       backOddsInput.value = Number(selectedOpportunity.bookmaker_odds).toFixed(2);
       layOddsInput.value = Number(selectedOpportunity.lay_odds).toFixed(2);
     }
+    const errors = Array.isArray(data.errors) ? data.errors : [];
     emptyMessage.textContent = data.event_count
-      ? "No matching positions yet. The feed may not list odds from every bookmaker or matching Smarkets lay prices for these fixtures."
-      : "No Premier League events with odds are available right now.";
+      ? "No matching positions yet. The feed may not list odds from every bookmaker or matching Smarkets lay prices for these events."
+      : errors.length
+        ? "No event data could be loaded. See the sport request errors above."
+        : allSportsSelected
+          ? "No active sports currently have event odds available."
+          : `No ${selectedSport.title} events with odds are available right now.`;
+    sportErrors.hidden = errors.length === 0;
+    sportErrors.textContent = errors.length
+      ? `${errors.length} sport request${errors.length === 1 ? "" : "s"} failed: ${errors
+        .slice(0, 3)
+        .map((error) => `${error.sport_title}: ${error.detail}`)
+        .join(" | ")}${errors.length > 3 ? ` | and ${errors.length - 3} more` : ""}`
+      : "";
+    sportErrors.title = errors.map((error) => `${error.sport_title}: ${error.detail}`).join("\n");
     const updateTimestamps = data.opportunities
       .map((item) => Date.parse(item.bookmaker_updated_at))
       .filter(Number.isFinite);
@@ -346,9 +391,16 @@ async function refreshOdds() {
     const usage = [];
     if (data.requests_remaining !== null) usage.push(`${data.requests_remaining} credits remaining`);
     if (data.requests_used !== null) usage.push(`${data.requests_used} used`);
-    if (data.requests_last !== null) usage.push(`last call ${data.requests_last}`);
+    if (data.requests_last !== null) {
+      usage.push(allSportsSelected
+        ? `batch ${data.requests_last} credits`
+        : `last call ${data.requests_last}`);
+    }
     apiUsage.textContent = usage.length ? `API quota: ${usage.join(" · ")}` : "API quota unavailable";
-    setStatus(`${data.event_count} fixtures checked`, "ready");
+    const status = allSportsSelected
+      ? `${data.successful_sports}/${data.sports_count} sports · ${data.event_count} events checked`
+      : `${data.event_count} events checked`;
+    setStatus(errors.length ? `${status} · ${errors.length} failed` : status, errors.length ? "error" : "ready");
     renderRows();
     if (selectedOpportunity) updateCalculation();
     else {
@@ -362,6 +414,8 @@ async function refreshOdds() {
     emptyMessage.textContent = error.message;
     updatedAt.textContent = "Not refreshed";
     apiUsage.textContent = "API quota unavailable";
+    sportErrors.hidden = true;
+    sportErrors.textContent = "";
     setStatus("Feed unavailable", "error");
     renderRows();
     calculationResults.hidden = true;
@@ -371,25 +425,111 @@ async function refreshOdds() {
   }
 }
 
+async function loadSports() {
+  try {
+    const response = await fetch("/api/sports");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not load the provider's sports list.");
+    if (!Array.isArray(data.sports)) throw new Error("The provider returned an invalid sports list.");
+    sports = data.sports;
+    if (!sports.length) throw new Error("The provider returned no sports.");
+
+    sportFilter.replaceChildren();
+    const activeSports = sports.filter((sport) => sport.active);
+    const allOption = new Option(`All active sports (${activeSports.length})`, "all");
+    sportFilter.append(allOption);
+    const sportsByType = new Map();
+    sports.forEach((sport) => {
+      const type = sport.group || "Other sports";
+      if (!sportsByType.has(type)) sportsByType.set(type, []);
+      sportsByType.get(type).push(sport);
+    });
+    const sportTypes = [...sportsByType.keys()].sort((first, second) => {
+      if (first.toLowerCase() === "soccer") return -1;
+      if (second.toLowerCase() === "soccer") return 1;
+      return first.localeCompare(second);
+    });
+    sportTypes.forEach((type) => {
+      const items = sportsByType.get(type);
+      items.sort((first, second) => {
+        if (first.key === second.key) return 0;
+        if (first.key === "soccer_epl") return -1;
+        if (second.key === "soccer_epl") return 1;
+        return Number(second.active) - Number(first.active)
+          || first.title.localeCompare(second.title);
+      });
+      const group = document.createElement("optgroup");
+      group.label = type;
+      items.forEach((sport) => {
+        const option = document.createElement("option");
+        option.value = sport.key;
+        option.textContent = `${displaySportName(sport)}${sport.active ? "" : " (off season)"}`;
+        group.append(option);
+      });
+      sportFilter.append(group);
+    });
+
+    const defaultSport = sports.find((sport) => sport.key === "soccer_epl")
+      ?? sports.find((sport) => sport.active)
+      ?? sports[0];
+    sportFilter.value = defaultSport.key;
+    sportFilter.disabled = false;
+    sportLabel.textContent = `${defaultSport.group ? `${defaultSport.group} · ` : ""}${displaySportName(defaultSport)}`.toUpperCase();
+    emptyMessage.textContent = `Select Refresh odds to load ${displaySportName(defaultSport)} prices.`;
+    renderRows();
+  } catch (error) {
+    sportFilter.replaceChildren(new Option("Sports unavailable", ""));
+    sportFilter.disabled = true;
+    emptyMessage.textContent = error.message;
+    setStatus("Sports unavailable", "error");
+    renderRows();
+  }
+}
+
 async function checkSetup() {
   try {
     const response = await fetch("/api/status");
     const data = await response.json();
     if (!data.api_key_configured) {
       setStatus("API key needed", "error");
+      sportFilter.replaceChildren(new Option("API key required", ""));
+      sportFilter.disabled = true;
       emptyMessage.textContent = "Add THE_ODDS_API_KEY to your local .env file, then restart the app.";
       renderRows();
       return;
     }
     setStatus("Feed ready to refresh", "ready");
-    emptyMessage.textContent = "Refresh odds to load current positions.";
-    renderRows();
+    await loadSports();
   } catch {
     setStatus("Could not check feed", "error");
   }
 }
 
 refreshButton.addEventListener("click", refreshOdds);
+sportFilter.addEventListener("change", () => {
+  const allSportsSelected = sportFilter.value === "all";
+  const selectedSport = sports.find((sport) => sport.key === sportFilter.value);
+  if (!allSportsSelected && !selectedSport) return;
+  opportunities = [];
+  selectedOpportunity = null;
+  currentPage = 1;
+  calculationRequest += 1;
+  calculationResults.hidden = true;
+  selectionCard.hidden = false;
+  updatedAt.textContent = "Not refreshed";
+  apiUsage.textContent = "API quota updates on refresh";
+  sportErrors.hidden = true;
+  sportErrors.textContent = "";
+  const label = allSportsSelected
+    ? `All active sports (${sports.filter((sport) => sport.active).length})`
+    : `${selectedSport.group ? `${selectedSport.group} · ` : ""}${displaySportName(selectedSport)}`;
+  sportLabel.textContent = label.toUpperCase();
+  emptyMessage.textContent = `Select Refresh odds to load ${
+    allSportsSelected ? "active sports" : `${displaySportName(selectedSport)} prices`
+  }.`;
+  setStatus("Feed ready to refresh", "ready");
+  renderRows();
+});
 bookmakerFilter.addEventListener("change", handleBookmakerFilter);
 previousPageButton.addEventListener("click", () => {
   if (currentPage > 1) {
