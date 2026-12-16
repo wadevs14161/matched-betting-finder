@@ -130,3 +130,4 @@ async def calculate(request: CalculationInput) -> dict[str, object]:
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
