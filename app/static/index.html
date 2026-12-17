@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles.css">
-    <script src="/static/app.js?v=2" defer></script>
+    <script src="/static/app.js?v=7" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -147,6 +147,35 @@
                 </div>
                 <div class="market-count" id="market-count">-- <span>positions</span></div>
               </div>
+            </div>
+            <div class="opportunity-filters" role="group" aria-label="Opportunity filters">
+              <div class="threshold-filter">
+                <label for="snr-filter-threshold">SNR</label>
+                <select id="snr-filter-operator" aria-label="SNR comparison">
+                  <option value="over">Over</option>
+                  <option value="under">Under</option>
+                </select>
+                <input id="snr-filter-threshold" type="number" min="0" step="0.1" placeholder="Any" aria-label="SNR threshold percentage">
+                <span>%</span>
+              </div>
+              <div class="threshold-filter">
+                <label for="back-odds-filter-threshold">Back odds</label>
+                <select id="back-odds-filter-operator" aria-label="Back odds comparison">
+                  <option value="over">Over</option>
+                  <option value="under">Under</option>
+                </select>
+                <input id="back-odds-filter-threshold" type="number" min="1.01" step="0.01" placeholder="Any" aria-label="Back odds threshold">
+              </div>
+              <div class="threshold-filter">
+                <label for="liability-filter-threshold">Liability</label>
+                <select id="liability-filter-operator" aria-label="Liability comparison">
+                  <option value="over">Over</option>
+                  <option value="under">Under</option>
+                </select>
+                <input id="liability-filter-threshold" type="number" min="0" step="0.01" placeholder="Any" aria-label="Liability threshold in pounds">
+                <span>GBP</span>
+              </div>
+              <span class="filter-hint">Leave a threshold blank to ignore it.</span>
             </div>
             <div class="market-toolbar">
               <span id="ranking-note">Ranked by estimated guaranteed return</span>

@@ -18,7 +18,7 @@ A local FastAPI app that compares odds across sports listed by The Odds API with
    pip install -r requirements.txt
    ```
 
-4. Copy `.env.example` to `.env` and set `THE_ODDS_API_KEY` to your key.
+4. Copy `.env.example` to `.env` and set `THE_ODDS_API_KEY`. Optionally set `THE_ODDS_API_KEY_2` as a fallback key.
 5. Start the server:
 
    ```sh
@@ -27,13 +27,14 @@ A local FastAPI app that compares odds across sports listed by The Odds API with
 
 6. Open http://127.0.0.1:8000.
 
-The provider key stays on the server and is read from `.env`; do not commit `.env` or paste the key into the UI.
+Provider keys stay on the server and are read from `.env`; do not commit `.env` or paste keys into the UI. The app uses the primary key first and tries the optional second key if the current key returns a rate-limit or quota (`429`) response. Keys on the same Odds API account may share a quota.
 
 ## Current scope
 
-- The sport selector groups competitions by sport type and clearly labels Premier League (EPL) under Soccer. It loads active and inactive sports from The Odds API and includes an “All active sports” choice. Selecting it makes a separate odds request for each active sport (with bounded concurrency), so a refresh can use substantial API quota. The app combines successful results and reports any sports that fail; it requests match-result (`h2h`) odds for regular sports and outright (`outrights`) odds for sports marked as outright events by the provider.
+- The sport selector is limited to Football (the provider's Soccer group), Tennis, Darts, and Horse Racing, when those categories have provider feeds. Football is further limited to Premier League, EFL Championship, EFL League One, EFL League Two, Scottish Premiership, UEFA Champions League, UEFA Europa League, Spanish La Liga, and Italian Serie A. It loads active and inactive competitions and includes an “All active sports” choice. Selecting it makes a separate odds request for each active competition (with rate-limited concurrency), so a refresh can use substantial API quota. The app combines successful results and stops queuing requests after a quota or rate-limit response, reporting any competitions it could not query. It requests match-result (`h2h`) odds for regular sports and outright (`outrights`) odds for sports marked as outright events by the provider.
 - Odds are requested from the UK region. Bookmaker coverage and supported markets vary by sport; only positions with a matching Smarkets lay market and outcome are shown. Outright and match markets use their corresponding lay-market keys.
 - The calculator supports qualifying bets and free bets; free-bet calculations treat the free-bet stake as non-cash.
+- The opportunity list can be filtered by bookmaker, SNR retention percentage, bookmaker back odds, and lay liability. Numeric thresholds support over/under comparisons and are ignored when left blank; liability follows the selected qualifying-bet or free-bet mode.
 - GBP is used throughout. Smarkets commission defaults to 0% as requested and is editable per calculation. Stake is editable per opportunity.
 
 ## Calculation notes

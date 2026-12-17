@@ -20,16 +20,48 @@ load_dotenv()
 APP_DIR = Path(__file__).parent
 SPORTS_URL = "https://api.the-odds-api.com/v4/sports"
 ODDS_URL = "https://api.the-odds-api.com/v4/sports/{sport_key}/odds"
+REQUESTED_SPORT_GROUPS = frozenset({"soccer", "football", "tennis", "darts", "horse racing"})
+REQUESTED_FOOTBALL_KEYS = frozenset({
+    "soccer_epl",
+    "soccer_england_league1",
+    "soccer_england_league2",
+    "soccer_efl_champ",
+    "soccer_spl",
+    "soccer_uefa_champs_league",
+    "soccer_uefa_europa_league",
+    "soccer_spain_la_liga",
+    "soccer_italy_serie_a",
+})
+ODDS_API_QUOTA_EXHAUSTED = "The Odds API request quota is exhausted."
+ODDS_API_RATE_LIMITED = "The Odds API rate limit was reached; wait before retrying."
+API_KEY_ENV_NAMES = ("THE_ODDS_API_KEY", "THE_ODDS_API_KEY_2")
+preferred_api_key_name: Optional[str] = None
 
 app = FastAPI(title="Multi-sport Matched Betting Finder")
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
+
+
+def _configured_api_keys() -> list[tuple[str, str]]:
+    configured = []
+    seen = set()
+    for name in API_KEY_ENV_NAMES:
+        value = os.getenv(name, "").strip()
+        if value and value not in seen:
+            configured.append((name, value))
+            seen.add(value)
+    return configured
 
 
 def _validate_provider_response(response: httpx.Response) -> httpx.Response:
     if response.status_code == 401:
         raise HTTPException(status_code=502, detail="The Odds API rejected the configured key.")
     if response.status_code == 429:
-        raise HTTPException(status_code=502, detail="The Odds API quota or rate limit was reached.")
+        detail = (
+            ODDS_API_QUOTA_EXHAUSTED
+            if response.headers.get("x-requests-remaining") == "0"
+            else ODDS_API_RATE_LIMITED
+        )
+        raise HTTPException(status_code=502, detail=detail)
     if response.status_code == 422:
         raise HTTPException(
             status_code=502,
@@ -48,25 +80,45 @@ async def _request_provider_response(
     url: str,
     params: dict[str, str],
 ) -> httpx.Response:
-    api_key = os.getenv("THE_ODDS_API_KEY")
-    if not api_key:
+    global preferred_api_key_name
+    api_keys = _configured_api_keys()
+    if not api_keys:
         raise HTTPException(
             status_code=503,
-            detail="Add THE_ODDS_API_KEY to your local .env file, then restart the app.",
+            detail="Add THE_ODDS_API_KEY or THE_ODDS_API_KEY_2 to your local .env file, then restart the app.",
         )
+    preferred_index = next(
+        (index for index, (name, _) in enumerate(api_keys) if name == preferred_api_key_name),
+        0,
+    )
+    ordered_api_keys = api_keys[preferred_index:] + api_keys[:preferred_index]
 
-    try:
-        response = await client.get(
-            url,
-            params=params,
-            headers={"x-api-key": api_key},
-        )
-    except httpx.TimeoutException as exc:
-        raise HTTPException(status_code=504, detail="The odds provider timed out. Try again shortly.") from exc
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="Could not reach The Odds API.") from exc
+    for index, (name, api_key) in enumerate(ordered_api_keys):
+        try:
+            response = await client.get(
+                url,
+                params=params,
+                headers={"x-api-key": api_key},
+            )
+        except httpx.TimeoutException as exc:
+            raise HTTPException(status_code=504, detail="The odds provider timed out. Try again shortly.") from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail="Could not reach The Odds API.") from exc
 
-    return _validate_provider_response(response)
+        if response.status_code == 429 and index < len(ordered_api_keys) - 1:
+            continue
+        validated_response = _validate_provider_response(response)
+        preferred_api_key_name = name
+        if response.headers.get("x-requests-remaining") == "0":
+            alternative_name = next(
+                (candidate for candidate, _ in api_keys if candidate != name),
+                None,
+            )
+            if alternative_name:
+                preferred_api_key_name = alternative_name
+        return validated_response
+
+    raise HTTPException(status_code=502, detail=ODDS_API_RATE_LIMITED)
 
 
 async def _get_provider_response(url: str, params: dict[str, str]) -> httpx.Response:
@@ -99,7 +151,16 @@ def _normalize_sports(payload: object) -> list[dict[str, Any]]:
 
 async def _load_sports_catalog() -> list[dict[str, Any]]:
     response = await _get_provider_response(SPORTS_URL, {"all": "true"})
-    return _normalize_sports(_response_json(response))
+    available_sports = _normalize_sports(_response_json(response))
+    requested_sports = []
+    for sport in available_sports:
+        group = str(sport.get("group") or "").strip().casefold()
+        if group not in REQUESTED_SPORT_GROUPS:
+            continue
+        if group in {"soccer", "football"} and sport["key"] not in REQUESTED_FOOTBALL_KEYS:
+            continue
+        requested_sports.append(sport)
+    return requested_sports
 
 
 async def _fetch_sport_odds(
@@ -148,20 +209,46 @@ async def _events_for_all_active_sports(
         sport for sport in await _load_sports_catalog()
         if sport["active"]
     ]
-    semaphore = asyncio.Semaphore(8)
+    semaphore = asyncio.Semaphore(2)
+    request_lock = asyncio.Lock()
+    request_interval = 0.25
+    loop = asyncio.get_running_loop()
+    next_request_at = 0.0
+    limit_reached = asyncio.Event()
+    limit_details = []
 
     async with httpx.AsyncClient(timeout=15) as client:
         async def fetch_sport(
             sport: dict[str, Any],
-        ) -> Union[
+        ) -> Optional[Union[
             tuple[list[dict[str, Any]], list[dict[str, Any]], httpx.Response, str],
             HTTPException,
-        ]:
+        ]]:
+            nonlocal next_request_at
             async with semaphore:
+                async with request_lock:
+                    if limit_reached.is_set():
+                        return None
+                    delay = next_request_at - loop.time()
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    if limit_reached.is_set():
+                        return None
+                    next_request_at = loop.time() + request_interval
                 try:
-                    return await _fetch_sport_odds(client, sport, stake, commission_percent)
+                    result = await _fetch_sport_odds(client, sport, stake, commission_percent)
                 except HTTPException as error:
+                    if error.detail in (ODDS_API_QUOTA_EXHAUSTED, ODDS_API_RATE_LIMITED):
+                        limit_details.append(str(error.detail))
+                        limit_reached.set()
                     return error
+                if (
+                    _quota_header(result[2], "x-requests-remaining") == 0
+                    and len(_configured_api_keys()) == 1
+                ):
+                    limit_details.append(ODDS_API_QUOTA_EXHAUSTED)
+                    limit_reached.set()
+                return result
 
         results = await asyncio.gather(*(fetch_sport(sport) for sport in active_sports))
 
@@ -169,7 +256,14 @@ async def _events_for_all_active_sports(
     opportunities = []
     responses = []
     errors = []
+    skipped_sports = []
     for sport, result in zip(active_sports, results):
+        if result is None:
+            skipped_sports.append({
+                "sport_key": sport["key"],
+                "sport_title": sport["title"],
+            })
+            continue
         if isinstance(result, HTTPException):
             errors.append({
                 "sport_key": sport["key"],
@@ -186,6 +280,9 @@ async def _events_for_all_active_sports(
         value for response in responses
         if (value := _quota_header(response, "x-requests-remaining")) is not None
     ]
+    stop_reason = limit_details[0] if limit_details else None
+    if stop_reason == ODDS_API_QUOTA_EXHAUSTED:
+        remaining = [0]
     used = [
         value for response in responses
         if (value := _quota_header(response, "x-requests-used")) is not None
@@ -203,6 +300,9 @@ async def _events_for_all_active_sports(
         "successful_sports": len(responses),
         "error_count": len(errors),
         "errors": errors,
+        "skipped_count": len(skipped_sports),
+        "skipped_sports": skipped_sports,
+        "stop_reason": stop_reason,
         "event_count": event_count,
         "opportunity_count": len(opportunities),
         "stake": stake,
@@ -238,7 +338,7 @@ async def home() -> FileResponse:
 async def status() -> dict[str, object]:
     return {
         "provider": "The Odds API",
-        "api_key_configured": bool(os.getenv("THE_ODDS_API_KEY")),
+        "api_key_configured": bool(_configured_api_keys()),
         "market": "Match result and outright markets",
     }
 

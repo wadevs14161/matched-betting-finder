@@ -102,6 +102,14 @@ h1 span { color: var(--forest); }
 .market-panel { min-width: 0; overflow: hidden; }
 .market-heading { padding: 21px 22px 15px; align-items: center; gap: 16px; }
 .market-controls { display: flex; align-items: center; gap: 16px; }
+.opportunity-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 18px; padding: 10px 22px; border-top: 1px solid var(--line); background: #fbfcf9; }
+.threshold-filter { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
+.threshold-filter label { color: #43524b; font-weight: 700; }
+.threshold-filter select, .threshold-filter input { height: 30px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 11px; }
+.threshold-filter select { min-width: 70px; padding: 0 7px; }
+.threshold-filter input { width: 76px; padding: 0 8px; }
+.threshold-filter select:focus-visible, .threshold-filter input:focus-visible { outline: 2px solid rgba(22, 75, 60, 0.3); outline-offset: 1px; }
+.filter-hint { color: var(--muted); font-size: 9px; }
 .sport-filter, .bookmaker-filter { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 9px; font-weight: 700; }
 .sport-filter select, .bookmaker-filter select { min-height: 34px; min-width: 122px; max-width: 180px; padding: 0 25px 0 9px; border: 1px solid var(--line); border-radius: 4px; background: #fbfcf9; color: var(--ink); font-size: 11px; }
 .sport-filter select:focus-visible, .bookmaker-filter select:focus-visible { outline: 2px solid rgba(22, 75, 60, 0.3); outline-offset: 1px; }
@@ -180,6 +188,7 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
   .control-panel { padding: 17px; }
   .market-heading { align-items: flex-start; flex-wrap: wrap; padding: 17px; }
   .market-controls { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .opportunity-filters { padding: 9px 17px; gap: 9px 14px; }
   .mobile-sort { display: flex; align-items: center; gap: 6px; }
   .market-toolbar { align-items: flex-start; flex-direction: column; padding: 9px 17px; }
   .toolbar-meta { justify-content: flex-start; text-align: left; }

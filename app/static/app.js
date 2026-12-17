@@ -7,6 +7,12 @@ const marketCount = document.querySelector("#market-count");
 const sportFilter = document.querySelector("#sport-filter");
 const sportLabel = document.querySelector("#sport-label");
 const bookmakerFilter = document.querySelector("#bookmaker-filter");
+const snrFilterOperator = document.querySelector("#snr-filter-operator");
+const snrFilterThreshold = document.querySelector("#snr-filter-threshold");
+const backOddsFilterOperator = document.querySelector("#back-odds-filter-operator");
+const backOddsFilterThreshold = document.querySelector("#back-odds-filter-threshold");
+const liabilityFilterOperator = document.querySelector("#liability-filter-operator");
+const liabilityFilterThreshold = document.querySelector("#liability-filter-threshold");
 const mobileSort = document.querySelector("#mobile-sort");
 const sortDirectionButton = document.querySelector("#sort-direction");
 const sortButtons = [...document.querySelectorAll(".sort-button")];
@@ -122,9 +128,31 @@ function estimateForMode(item) {
   return item;
 }
 
+function matchesThreshold(value, operator, threshold) {
+  if (threshold === "") return true;
+  const boundary = Number(threshold);
+  if (!Number.isFinite(value) || !Number.isFinite(boundary)) return false;
+  return operator === "over" ? value > boundary : value < boundary;
+}
+
 function visibleOpportunities() {
   const filtered = opportunities.filter((item) => (
-    bookmakerFilter.value === "all" || item.bookmaker === bookmakerFilter.value
+    (bookmakerFilter.value === "all" || item.bookmaker === bookmakerFilter.value)
+    && matchesThreshold(
+      Number(item.free_bet_retention_percent),
+      snrFilterOperator.value,
+      snrFilterThreshold.value,
+    )
+    && matchesThreshold(
+      Number(item.bookmaker_odds),
+      backOddsFilterOperator.value,
+      backOddsFilterThreshold.value,
+    )
+    && matchesThreshold(
+      Number(estimateForMode(item).lay_liability),
+      liabilityFilterOperator.value,
+      liabilityFilterThreshold.value,
+    )
   ));
   const accessors = {
     fixture: (item) => item.home_team && item.away_team
@@ -182,7 +210,7 @@ function renderRows() {
   if (!visible.length) {
     pagination.hidden = true;
     const message = opportunities.length
-      ? `No positions found for ${bookmakerFilter.selectedOptions[0].textContent}.`
+      ? "No positions match the selected filters."
       : emptyMessage.textContent;
     rowsContainer.innerHTML = `<tr class="empty-row"><td colspan="7"><span class="empty-mark">&#8594;</span><span>${escapeHtml(message)}</span></td></tr>`;
     return;
@@ -245,7 +273,7 @@ function renderRows() {
   });
 }
 
-function handleBookmakerFilter() {
+function handleOpportunityFilters() {
   currentPage = 1;
   if (selectedOpportunity && !visibleOpportunities().some((item) => item.id === selectedOpportunity.id)) {
     selectedOpportunity = null;
@@ -333,6 +361,10 @@ function displaySportName(sport) {
   return sport.key === "soccer_epl" ? "Premier League (EPL)" : sport.title;
 }
 
+function displaySportGroup(group) {
+  return group.toLowerCase() === "soccer" ? "Football" : group;
+}
+
 async function refreshOdds() {
   const allSportsSelected = sportFilter.value === "all";
   const selectedSport = sports.find((sport) => sport.key === sportFilter.value);
@@ -366,21 +398,34 @@ async function refreshOdds() {
       layOddsInput.value = Number(selectedOpportunity.lay_odds).toFixed(2);
     }
     const errors = Array.isArray(data.errors) ? data.errors : [];
+    const skippedSports = Array.isArray(data.skipped_sports) ? data.skipped_sports : [];
+    const hasBatchIssues = errors.length > 0 || skippedSports.length > 0 || Boolean(data.stop_reason);
     emptyMessage.textContent = data.event_count
       ? "No matching positions yet. The feed may not list odds from every bookmaker or matching Smarkets lay prices for these events."
-      : errors.length
+      : hasBatchIssues
         ? "No event data could be loaded. See the sport request errors above."
         : allSportsSelected
           ? "No active sports currently have event odds available."
           : `No ${selectedSport.title} events with odds are available right now.`;
-    sportErrors.hidden = errors.length === 0;
-    sportErrors.textContent = errors.length
+    const errorSummary = errors.length
       ? `${errors.length} sport request${errors.length === 1 ? "" : "s"} failed: ${errors
         .slice(0, 3)
-        .map((error) => `${error.sport_title}: ${error.detail}`)
+        .map((error) => error.detail === data.stop_reason
+          ? error.sport_title
+          : `${error.sport_title}: ${error.detail}`)
         .join(" | ")}${errors.length > 3 ? ` | and ${errors.length - 3} more` : ""}`
       : "";
-    sportErrors.title = errors.map((error) => `${error.sport_title}: ${error.detail}`).join("\n");
+    const stopSummary = data.stop_reason
+      ? `${data.stop_reason}${skippedSports.length ? ` ${skippedSports.length} remaining sports were not requested.` : ""}`
+      : skippedSports.length
+        ? `${skippedSports.length} sports were not requested.`
+        : "";
+    sportErrors.hidden = !hasBatchIssues;
+    sportErrors.textContent = [errorSummary, stopSummary].filter(Boolean).join(" ");
+    sportErrors.title = [
+      ...errors.map((error) => `${error.sport_title}: ${error.detail}`),
+      ...skippedSports.map((sport) => `${sport.sport_title}: not requested`),
+    ].join("\n");
     const updateTimestamps = data.opportunities
       .map((item) => Date.parse(item.bookmaker_updated_at))
       .filter(Number.isFinite);
@@ -400,7 +445,14 @@ async function refreshOdds() {
     const status = allSportsSelected
       ? `${data.successful_sports}/${data.sports_count} sports · ${data.event_count} events checked`
       : `${data.event_count} events checked`;
-    setStatus(errors.length ? `${status} · ${errors.length} failed` : status, errors.length ? "error" : "ready");
+    const issueCounts = [
+      errors.length ? `${errors.length} failed` : "",
+      skippedSports.length ? `${skippedSports.length} skipped` : "",
+    ].filter(Boolean);
+    setStatus(
+      [status, ...issueCounts.map((count) => `· ${count}`)].join(" "),
+      hasBatchIssues ? "error" : "ready",
+    );
     renderRows();
     if (selectedOpportunity) updateCalculation();
     else {
@@ -440,7 +492,7 @@ async function loadSports() {
     sportFilter.append(allOption);
     const sportsByType = new Map();
     sports.forEach((sport) => {
-      const type = sport.group || "Other sports";
+      const type = displaySportGroup(sport.group || "Other sports");
       if (!sportsByType.has(type)) sportsByType.set(type, []);
       sportsByType.get(type).push(sport);
     });
@@ -474,7 +526,7 @@ async function loadSports() {
       ?? sports[0];
     sportFilter.value = defaultSport.key;
     sportFilter.disabled = false;
-    sportLabel.textContent = `${defaultSport.group ? `${defaultSport.group} · ` : ""}${displaySportName(defaultSport)}`.toUpperCase();
+    sportLabel.textContent = `${defaultSport.group ? `${displaySportGroup(defaultSport.group)} · ` : ""}${displaySportName(defaultSport)}`.toUpperCase();
     emptyMessage.textContent = `Select Refresh odds to load ${displaySportName(defaultSport)} prices.`;
     renderRows();
   } catch (error) {
@@ -494,7 +546,7 @@ async function checkSetup() {
       setStatus("API key needed", "error");
       sportFilter.replaceChildren(new Option("API key required", ""));
       sportFilter.disabled = true;
-      emptyMessage.textContent = "Add THE_ODDS_API_KEY to your local .env file, then restart the app.";
+      emptyMessage.textContent = "Add THE_ODDS_API_KEY or THE_ODDS_API_KEY_2 to your local .env file, then restart the app.";
       renderRows();
       return;
     }
@@ -522,7 +574,7 @@ sportFilter.addEventListener("change", () => {
   sportErrors.textContent = "";
   const label = allSportsSelected
     ? `All active sports (${sports.filter((sport) => sport.active).length})`
-    : `${selectedSport.group ? `${selectedSport.group} · ` : ""}${displaySportName(selectedSport)}`;
+    : `${selectedSport.group ? `${displaySportGroup(selectedSport.group)} · ` : ""}${displaySportName(selectedSport)}`;
   sportLabel.textContent = label.toUpperCase();
   emptyMessage.textContent = `Select Refresh odds to load ${
     allSportsSelected ? "active sports" : `${displaySportName(selectedSport)} prices`
@@ -530,7 +582,13 @@ sportFilter.addEventListener("change", () => {
   setStatus("Feed ready to refresh", "ready");
   renderRows();
 });
-bookmakerFilter.addEventListener("change", handleBookmakerFilter);
+bookmakerFilter.addEventListener("change", handleOpportunityFilters);
+[snrFilterOperator, backOddsFilterOperator, liabilityFilterOperator].forEach((filter) => {
+  filter.addEventListener("change", handleOpportunityFilters);
+});
+[snrFilterThreshold, backOddsFilterThreshold, liabilityFilterThreshold].forEach((filter) => {
+  filter.addEventListener("input", handleOpportunityFilters);
+});
 previousPageButton.addEventListener("click", () => {
   if (currentPage > 1) {
     currentPage -= 1;
